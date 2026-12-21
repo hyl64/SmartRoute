@@ -2,6 +2,17 @@
 
 上海师范大学奉贤校区 · 校园智能配送管理与路径优化系统
 
+[![在线演示](https://img.shields.io/badge/在线演示-GitHub%20Pages-195fda)](https://hyl64.github.io/SmartRoute/)
+[![CI](https://github.com/hyl64/SmartRoute/actions/workflows/ci.yml/badge.svg)](https://github.com/hyl64/SmartRoute/actions/workflows/ci.yml)
+
+![智途 SmartRoute 实时调度台](docs/preview-home.png)
+
+<p align="center"><sub>浅色调度台 · 二维路网 · 3D 校园沙盘 · AI 算法实验室</sub></p>
+
+## 在线体验
+
+打开 **[GitHub Pages 在线演示](https://hyl64.github.io/SmartRoute/)** 即可使用。在线版与单文件版一样在浏览器本地保存演示数据，不会上传成员信息或订单；首次打开显示预置演示数据，刷新页面保留当前浏览器中的模拟进度。3D 沙盘需要支持 WebGL 2 的浏览器。
+
 ## 运行
 
 **课堂演示**　双击 `web/index.html`，或打开单文件版《智途-奉贤校区.html》。建议使用新版 Chrome 或 Edge。字体、图标、三维引擎和 WebAssembly 已随网页打包。3D 模式需要 WebGL 2，二维调度可独立运行。离线版数据在此浏览器的本地存储中，移动 HTML 或更换浏览器可能看到另一份数据。
@@ -25,6 +36,10 @@ sh server/run.sh
 5. 在「数据分析」查看分时需求预测，切换「模型回测」检查误差。预测基于模拟历史，未接入校园真实运营数据。
 6. 点「午高峰模拟」，一次生成 50 个新订单并启用所有骑手。默认按 64 倍速运行，可在地图底部暂停或切换倍率。结束后查看报告，若当前在其他页面，可从「午高峰模拟」调出上次报告。模拟站点随机，耗时和使用的骑手人数会变化。
 7. 需要重演时，在「系统设置」创建备份后点「重置演示」。重置会替换当前用户、订单及路网，已保存的备份会保留。
+
+![奉贤校区 3D 沙盘](docs/preview-3d.png)
+
+<p align="center"><sub>奉贤校区三维沙盘：楼体、水系、道路及配送路线均为课程演示用示意模型</sub></p>
 
 左下角头像可体验学生端，用虚构的 11 位号码获取页面内显示的演示验证码，再创建订单或查看历史。「用户管理」可停用账号。「配送团队」可上下线骑手。「订单管理」支持筛选、编辑待派订单、取消或删除已结束订单及导出 CSV。「校园地图」可给路口命名为新配送点或修改原有地名。
 
