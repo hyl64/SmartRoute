@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libsqlite3-dev
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run C11 core tests
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror core/smartroute.c core/test_core.c -lm -o /tmp/test_smartroute
+          /tmp/test_smartroute
+
+      - name: Run WebAssembly bridge tests
+        run: node core/test_web.js
+
+      - name: Run delivery simulation tests
+        run: node test_delivery.js
+
+      - name: Run C HTTP + SQLite server tests
+        run: python3 server/test.py
+
+      - name: Verify standalone bundle generation
+        run: |
+          python3 standalone.py
+          test -s ../智途-奉贤校区.html

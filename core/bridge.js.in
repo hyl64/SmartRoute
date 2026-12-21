@@ -1,0 +1,68 @@
+// 此文件由 core/build.py 生成，包含自足的 C11 / WebAssembly 计算模块。
+// 路网和边在每次调用时重新读取，支持原地修改 closed，无需手动清缓存。
+(function (root) {
+  'use strict';
+  const bytes = Uint8Array.from(atob('__SMARTROUTE_WASM__'), c => c.charCodeAt(0));
+  const c = new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports;
+
+  function graph(nodes, edges) {
+    const n = nodes.length;
+    if (n > 120) throw new RangeError('路网最多 120 个节点');
+    c.sr_reset(n);
+    const seen = new Uint8Array(n);
+    const valid = id => Number.isInteger(id) && id >= 0 && id < n;
+    for (const {id, x, y} of nodes) {
+      if (!valid(id) || seen[id] || !Number.isFinite(x) || !Number.isFinite(y) ||
+          Math.abs(x) > 1e100 || Math.abs(y) > 1e100 || !c.sr_node(id, x, y)) {
+        throw new RangeError('节点编号需从 0 连续编号，坐标需为有效数字');
+      }
+      seen[id] = 1;
+    }
+    for (const {a, b, closed} of edges) {
+      if (!closed && (!valid(a) || !valid(b) || !c.sr_link(a, b))) {
+        throw new RangeError('道路端点编号无效');
+      }
+    }
+  }
+
+  function series(read) {
+    const ids = [];
+    for (let id = read(0); id !== -1; id = read(ids.length)) ids.push(id);
+    return ids;
+  }
+
+  function path(nodes, edges, a, b, algo = 'astar') {
+    graph(nodes, edges);
+    const d = Number.isInteger(a) && Number.isInteger(b) && a >= 0 && b >= 0 &&
+      a < nodes.length && b < nodes.length ? c.sr_find(a, b, algo !== 'dijkstra') : -1;
+    return {path: series(c.sr_path_at), distance: d < 0 ? Infinity : d, visited: series(c.sr_visit_at)};
+  }
+
+  function optimize(nodes, edges, start, stops) {
+    if (stops.length > 10) throw new RangeError('单次最多规划 10 个停靠点');
+    graph(nodes, edges);
+    const ok = Number.isInteger(start) && start >= 0 && start < nodes.length &&
+      stops.every((id, i) => Number.isInteger(id) && id >= 0 && id < nodes.length && c.sr_stop(i, id));
+    const d = ok ? c.sr_optimize(start, stops.length) : -1;
+    return {order: series(c.sr_order_at), distance: d < 0 ? Infinity : d};
+  }
+
+  function rank(candidates) {
+    return candidates.map(({distance, load = 0, detour = 0, urgent = false}, index) => ({
+      index, score: c.sr_score(distance, load, detour, urgent ? 1 : 0)
+    })).sort((a, b) => b.score - a.score || a.index - b.index);
+  }
+
+  function forecast(history) {
+    if (!history.every(day => day.length === 24 && day.every(y => Number.isFinite(y) && y >= 0))) {
+      throw new TypeError('每天需提供 24 个非负小时订单量');
+    }
+    return Array.from({length: 24}, (_, hour) => {
+      c.sr_regress_reset();
+      for (const day of history) c.sr_observe(day[hour]);
+      return c.sr_predict();
+    });
+  }
+
+  root.Engine = Object.freeze({path, optimize, rank, forecast});
+})(typeof window === 'undefined' ? globalThis : window);

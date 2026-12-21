@@ -1,0 +1,68 @@
+// 此文件由 core/build.py 生成，包含自足的 C11 / WebAssembly 计算模块。
+// 路网和边在每次调用时重新读取，支持原地修改 closed，无需手动清缓存。
+(function (root) {
+  'use strict';
+  const bytes = Uint8Array.from(atob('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'), c => c.charCodeAt(0));
+  const c = new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports;
+
+  function graph(nodes, edges) {
+    const n = nodes.length;
+    if (n > 120) throw new RangeError('路网最多 120 个节点');
+    c.sr_reset(n);
+    const seen = new Uint8Array(n);
+    const valid = id => Number.isInteger(id) && id >= 0 && id < n;
+    for (const {id, x, y} of nodes) {
+      if (!valid(id) || seen[id] || !Number.isFinite(x) || !Number.isFinite(y) ||
+          Math.abs(x) > 1e100 || Math.abs(y) > 1e100 || !c.sr_node(id, x, y)) {
+        throw new RangeError('节点编号需从 0 连续编号，坐标需为有效数字');
+      }
+      seen[id] = 1;
+    }
+    for (const {a, b, closed} of edges) {
+      if (!closed && (!valid(a) || !valid(b) || !c.sr_link(a, b))) {
+        throw new RangeError('道路端点编号无效');
+      }
+    }
+  }
+
+  function series(read) {
+    const ids = [];
+    for (let id = read(0); id !== -1; id = read(ids.length)) ids.push(id);
+    return ids;
+  }
+
+  function path(nodes, edges, a, b, algo = 'astar') {
+    graph(nodes, edges);
+    const d = Number.isInteger(a) && Number.isInteger(b) && a >= 0 && b >= 0 &&
+      a < nodes.length && b < nodes.length ? c.sr_find(a, b, algo !== 'dijkstra') : -1;
+    return {path: series(c.sr_path_at), distance: d < 0 ? Infinity : d, visited: series(c.sr_visit_at)};
+  }
+
+  function optimize(nodes, edges, start, stops) {
+    if (stops.length > 10) throw new RangeError('单次最多规划 10 个停靠点');
+    graph(nodes, edges);
+    const ok = Number.isInteger(start) && start >= 0 && start < nodes.length &&
+      stops.every((id, i) => Number.isInteger(id) && id >= 0 && id < nodes.length && c.sr_stop(i, id));
+    const d = ok ? c.sr_optimize(start, stops.length) : -1;
+    return {order: series(c.sr_order_at), distance: d < 0 ? Infinity : d};
+  }
+
+  function rank(candidates) {
+    return candidates.map(({distance, load = 0, detour = 0, urgent = false}, index) => ({
+      index, score: c.sr_score(distance, load, detour, urgent ? 1 : 0)
+    })).sort((a, b) => b.score - a.score || a.index - b.index);
+  }
+
+  function forecast(history) {
+    if (!history.every(day => day.length === 24 && day.every(y => Number.isFinite(y) && y >= 0))) {
+      throw new TypeError('每天需提供 24 个非负小时订单量');
+    }
+    return Array.from({length: 24}, (_, hour) => {
+      c.sr_regress_reset();
+      for (const day of history) c.sr_observe(day[hour]);
+      return c.sr_predict();
+    });
+  }
+
+  root.Engine = Object.freeze({path, optimize, rank, forecast});
+})(typeof window === 'undefined' ? globalThis : window);
