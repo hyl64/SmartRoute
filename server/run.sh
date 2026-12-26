@@ -1,12 +1,19 @@
 #!/bin/sh
-# 在任意目录执行都能定位网页。允许把数据和构建目录放到项目之外。
 set -eu
 umask 077
 here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-port=${PORT:-8765}
+cd "$here/.."
 build=${BUILD_DIR:-"$here/.build"}
-db=${DB_PATH:-"$here/data/smartroute.sqlite3"}
+db=${DB_PATH:-"$here/data/dispatch.sqlite3"}
+web=${WEB_ROOT:-"$here/../web/dist"}
 mkdir -p "$build" "$(dirname -- "$db")"
-"${CC:-cc}" -std=c11 -Wall -Wextra -Wpedantic -O2 "$here/server.c" -o "$build/smartroute-$$" -pthread -lsqlite3
+libs="-lsqlite3 -ljson-c"
+if [ -f "$here/.build/include/sqlite3.h" ] && [ -f "$here/.build/include/json-c/json.h" ]; then
+  libs="-l:libsqlite3.so.0 -l:libjson-c.so.5"
+fi
+"${CC:-cc}" -std=c11 -O2 -Wall -Wextra -Wpedantic -Werror -I"$here/.build/include" \
+  server/server.c server/service.c server/commands.c server/state.c \
+  core/smartroute.c core/campus.c core/dispatch.c core/simulation.c \
+  -pthread $libs -lm -o "$build/smartroute-$$"
 mv -f "$build/smartroute-$$" "$build/smartroute"
-exec "$build/smartroute" "$port" "$db" "$here/../web"
+exec "$build/smartroute" "${PORT:-8765}" "$db" "$web"

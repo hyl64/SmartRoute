@@ -1,26 +1,17 @@
-# Build & runtime artifacts
 server/.build/
 server/data/
-*.sqlite3
+*.sqlite3*
 *.sqlite
-*.db
-*.db-shm
-*.db-wal
+*.db*
 *.o
 *.out
-
-# Dependencies & caches
 node_modules/
-scene/node_modules/
+dist/
 __pycache__/
 *.pyc
-
-# Logs & temporary files
 *.log
 .DS_Store
 Thumbs.db
-
-# Generated standalone bundle & local credentials
-智途-奉贤校区.html
 *.key
 *.pem
+.env*
