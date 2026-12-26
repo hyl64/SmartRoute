@@ -6,17 +6,24 @@
 
 | 上游源码 | 项目中的调整 |
 | --- | --- |
-| [CardWithContent、CardWithPlot](https://github.com/refinedev/refine/blob/2352eb5b6539e2f39ad9aef652279ad1dcf2c467/examples/finefoods-antd/src/components/card/index.tsx) | [保留两种卡片](../web/src/finefoods/Card.tsx)，使用浅色主题，增加工具栏位置。 |
+| [CardWithContent、CardWithPlot](https://github.com/refinedev/refine/blob/2352eb5b6539e2f39ad9aef652279ad1dcf2c467/examples/finefoods-antd/src/components/card/index.tsx) | [保留两种卡片](../web/src/finefoods/Card.tsx)，跟随明暗主题，增加工具栏位置。 |
 | [订单状态](https://github.com/refinedev/refine/blob/2352eb5b6539e2f39ad9aef652279ad1dcf2c467/examples/finefoods-antd/src/components/order/status/index.tsx)、[配送员状态](https://github.com/refinedev/refine/blob/2352eb5b6539e2f39ad9aef652279ad1dcf2c467/examples/finefoods-antd/src/components/courier/status/index.tsx) | [订单](../web/src/finefoods/OrderStatus.tsx)适配校内六种状态，[人员](../web/src/finefoods/CourierStatus.tsx)适配上下班和取送。 |
 | [配送详情](https://github.com/refinedev/refine/blob/2352eb5b6539e2f39ad9aef652279ad1dcf2c467/examples/finefoods-antd/src/components/order/deliveryDetails/index.tsx)、[总数](https://github.com/refinedev/refine/blob/2352eb5b6539e2f39ad9aef652279ad1dcf2c467/examples/finefoods-antd/src/components/paginationTotal/index.tsx) | [详情](../web/src/finefoods/OrderDeliveryDetails.tsx)使用 C 服务的仿真时刻和取送地点。[分页](../web/src/finefoods/PaginationTotal.tsx)显示中文单位。 |
 | [配送图标](https://github.com/refinedev/refine/blob/2352eb5b6539e2f39ad9aef652279ad1dcf2c467/examples/finefoods-antd/src/components/icons/courier.tsx)、[车辆图标](https://github.com/refinedev/refine/blob/2352eb5b6539e2f39ad9aef652279ad1dcf2c467/examples/finefoods-antd/src/components/icons/bike-white.tsx) | 保留原 SVG，见 [finefoods 目录](../web/src/finefoods)。 |
 
-## 哪些是基于模板改写的页面
+新增移植内容包括 [图表](../web/src/Charts.tsx)对应的 dailyRevenue、dailyOrders、newCustomers，前五名图标、趋势图标、明暗切换图标、标题与头部样式以及 Drawer。相关源码在 [finefoods](../web/src/finefoods) 和 [context](../web/src/context) 中，已适配中文、主题和业务字段。
 
-- [调度台](../web/src/Dashboard.tsx)沿用[仪表盘](https://github.com/refinedev/refine/blob/2352eb5b6539e2f39ad9aef652279ad1dcf2c467/examples/finefoods-antd/src/pages/dashboard/index.tsx)的两栏网格和[订单动态](https://github.com/refinedev/refine/blob/2352eb5b6539e2f39ad9aef652279ad1dcf2c467/examples/finefoods-antd/src/components/dashboard/orderTimeline/index.tsx)的列表结构。统计来自真实仿真数据，地图使用 [CampusMap](../web/src/Map.tsx)。
-- [订单和人员](../web/src/Pages.tsx)按[订单表](https://github.com/refinedev/refine/blob/2352eb5b6539e2f39ad9aef652279ad1dcf2c467/examples/finefoods-antd/src/pages/orders/list.tsx)和[配送员表](https://github.com/refinedev/refine/blob/2352eb5b6539e2f39ad9aef652279ad1dcf2c467/examples/finefoods-antd/src/pages/couriers/list.tsx)重新组织字段与操作，使用 Ant Design 表格。详情弹窗采用[原详情页](https://github.com/refinedev/refine/blob/2352eb5b6539e2f39ad9aef652279ad1dcf2c467/examples/finefoods-antd/src/pages/orders/show.tsx)的地图与进度双栏布局。
-- [导航与搜索](../web/src/main.tsx)使用 Ant Design 的 Layout、Menu、Drawer、AutoComplete 等组件重新实现。沿用[模板的橙色主题方向](https://github.com/refinedev/refine/blob/2352eb5b6539e2f39ad9aef652279ad1dcf2c467/examples/finefoods-antd/src/context/configProvider/index.tsx)，保留智途品牌。
+## 应用和页面如何对应
 
-## 保留的项目代码
+[入口](../web/src/App.tsx)使用 Refine、React Router、ThemedLayout、Ant Design、通知和 Kbar。Refine 的资源配置生成菜单和详情路由。报表与站点走 Refine DataProvider，频繁变化的订单、人员和地图共享同一份 C 服务快照。[数据流说明](architecture.md)
 
-[上游依赖](https://github.com/refinedev/refine/blob/2352eb5b6539e2f39ad9aef652279ad1dcf2c467/examples/finefoods-antd/package.json)包含 Refine 数据层、地图服务和图表等。智途直接使用 [本地接口](../web/src/api.ts)和原有 C 服务，未接入示例账号、商家、顾客和第三方地图。校园地图、自动派单、超时重派、费用、算法实验与持久化仍由原项目实现。上一个自绘界面版本可通过 `git show c786f6d:web/src/Dashboard.tsx` 回查。
+| FineFoods | 智途 |
+| --- | --- |
+| Header、Title、主题 | [顶部搜索、设置、明暗切换和校区信息](../web/src/Header.tsx)。管理员为本地演示身份。 |
+| Dashboard、OrderTimeline | [调度总览](../web/src/Dashboard.tsx)沿用 10/7/7 三张统计卡、15/9 地图和动态、最近订单及排行。营收改为配送费，新客户改为送达量，热销商品改为热门楼栋。 |
+| Orders、Couriers | [订单和工作人员](../web/src/Management.tsx)使用 Refine List、Show、Ant Design 表格和详情抽屉，保留[校内派单与仿真操作](../web/src/Pages.tsx)。 |
+| Stores、Products、Categories | [取件点、送达楼栋、配送区域](../web/src/Registry.tsx)对应地图、表格、卡片及详情。补充校内配送批次和算法实验。 |
+
+## 边界
+
+按校园业务改写交互和字段。没有接入示例账号、顾客档案、商品明细、真实支付、外部地图或示例远程数据服务。保留[校园地图](../web/src/Map.tsx)和 C 调度引擎。依赖以 [lockfile](../web/package-lock.json) 为准，使用可安装的 Refine Core 5.0.12。Kbar 间接依赖的 react-virtual 针对较早的 React 声明了同伴依赖，安装可能显示警告。图表按需加载，生产构建仍有大文件提示。

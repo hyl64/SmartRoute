@@ -28,7 +28,7 @@ typedef struct {
     double distance, extra, load, slack, score;
 } Rating;
 typedef struct {
-    int id, from, to, worker, sequence;
+    int id, from, to, worker, sequence, trip;
     Status status;
     bool held, archived, manual;
     int created, assigned, picked, sent, finished;
@@ -58,6 +58,7 @@ void rebuild_graph(const State *s);
 double meters(int a, int b);
 double leg(int a, int b);
 void reset_demo(State *s);
+bool seed_campus(State *s);
 void add_worker(State *s, const char *name, int node, int capacity, int speed, bool online);
 Plan itinerary(const State *s, const Worker *w, const Order *extra);
 const char *rate(const State *s, const Worker *w, const Order *o, Rating *rating);

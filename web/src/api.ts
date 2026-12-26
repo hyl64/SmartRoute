@@ -12,6 +12,7 @@ export type Rating = {
 };
 export type Order = {
   id: number;
+  trip: number;
   from: number;
   to: number;
   status: number;
@@ -90,3 +91,13 @@ export function components(r: Pick<Rating, "distance" | "extra" | "load" | "slac
   return [1 / (1 + r.distance / 500), 1 / (1 + r.extra / 500), r.load, r.slack];
 }
 export const weights = [30, 40, 15, 15];
+
+export type Site = { id: number; name: string; note: string; zone: string; pickup: boolean };
+export type Day = { day: number; orders: number; delivered: number; cents: number; seconds: number };
+// A reproducible calendar for simulation, day zero at 12:00.
+export function dayLabel(day: number) {
+  const d = new Date(Date.UTC(2026, 10, 27 + day));
+  return d.toISOString().slice(0, 10);
+}
+export const stamp = (seconds: number) =>
+  seconds < 0 ? "—" : dayLabel(Math.floor((seconds + 43200) / 86400)).slice(5) + " " + clock(seconds);

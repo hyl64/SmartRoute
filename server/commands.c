@@ -72,6 +72,8 @@ static const char *staff(State *s, Json *req, const char *op) {
 
 const char *command(State *s, Json *req) {
     const char *op = str(req, "op");
+    if (!strcmp(op, "demo"))
+        return seed_campus(s) ? NULL : "生成演示数据失败";
     if (!strcmp(op, "reset")) {
         reset_demo(s);
         return NULL;

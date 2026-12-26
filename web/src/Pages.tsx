@@ -1,9 +1,10 @@
 // FineFoods orders/list and couriers/list · local snapshots replace the REST data provider.
+import { Link } from "react-router";
 import { useState, useEffect } from "react";
 import { ArrowRight, FlaskConical, RotateCcw } from "lucide-react";
 import {
   api,
-  clock,
+  stamp,
   countdown,
   components,
   metrics,
@@ -95,7 +96,7 @@ export function Orders({ s, m, act, open }: UI) {
       <Table<Order>
         dataSource={rows}
         rowKey="id"
-        scroll={{ x: 870 }}
+        scroll={{ x: 970 }}
         style={{ cursor: "pointer" }}
         onRow={(record) => ({
           onClick: (e) => {
@@ -123,6 +124,18 @@ export function Orders({ s, m, act, open }: UI) {
           sorter={(a, b) => a.id - b.id}
           render={(value) => <Typography.Text style={{ whiteSpace: "nowrap" }}>#{value}</Typography.Text>}
         />
+        <Table.Column<Order>
+          title="批次"
+          render={(_, o) =>
+            o.trip && o.status !== 5 ? (
+              <Link onClick={(e) => e.stopPropagation()} to={"/trips/" + o.trip}>
+                T{o.trip}
+              </Link>
+            ) : (
+              "—"
+            )
+          }
+        />
         <Table.Column<Order> title="取送地点" render={(_, o) => <Route m={m} o={o} />} />
         <Table.Column<Order> title="状态" dataIndex="status" render={(_, o) => <Status o={o} />} />
         <Table.Column<Order>
@@ -134,7 +147,7 @@ export function Orders({ s, m, act, open }: UI) {
           title="创建时间"
           dataIndex="created"
           sorter={(a, b) => a.created - b.created}
-          render={clock}
+          render={stamp}
         />
         <Table.Column<Order>
           title="已计费用"
@@ -196,7 +209,7 @@ export function Team({ s, m, act, open }: UI) {
               >
                 {name.slice(-1)}
               </Avatar>
-              {name}
+              <Link to={"/couriers/" + w.id}>{name}</Link>
             </Space>
           )}
         />

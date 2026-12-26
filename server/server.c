@@ -210,7 +210,8 @@ static void serve_file(int fd, Request *r) {
         error_reply(fd, "405 Method Not Allowed");
         return;
     }
-    if (!strcmp(r->path, "/"))
+    // BrowserRouter deep links. Only extensionless application paths fall back to the shell.
+    if (!strchr(r->path, '.'))
         strcpy(r->path, "/index.html");
     const char *mime = mime_type(r->path);
     int file = open_web_file(r->path);

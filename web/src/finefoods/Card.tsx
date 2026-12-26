@@ -1,21 +1,24 @@
-// Refine FineFoods (MIT) · see docs/finefoods.md and public/Refine-LICENSE.txt
+// Adapted from FineFoods (MIT), see docs/finefoods.md
 import { Card, Flex, Space, Typography } from "antd";
 import type { PropsWithChildren } from "react";
+import { useConfigProvider } from "../context";
 
 export const CardWithContent = (
   props: PropsWithChildren<{
     icon?: React.ReactNode;
-    title: string;
     extra?: React.ReactNode;
+    title: string;
     bodyStyles?: React.CSSProperties;
   }>,
 ) => {
+  const { mode } = useConfigProvider();
+
   return (
     <Card
       extra={props.extra}
       styles={{
         header: {
-          backgroundColor: "#FAFAFA",
+          backgroundColor: mode === "light" ? "#FAFAFA" : "#1F1F1F",
           padding: "16px",
         },
         body: {

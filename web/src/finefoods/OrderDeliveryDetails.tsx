@@ -2,7 +2,7 @@
 import { Flex, List, Space, Steps, Typography, theme } from "antd";
 import { ShopOutlined, EnvironmentOutlined, WalletOutlined } from "@ant-design/icons";
 import { BikeWhiteIcon } from "./BikeWhiteIcon";
-import { clock, type Order, type Model } from "../api";
+import { stamp, type Order, type Model } from "../api";
 export function OrderDeliveryDetails({ order, ui }: { order: Order; ui: Model }) {
   const { token } = theme.useToken();
   const details = [
@@ -32,7 +32,7 @@ export function OrderDeliveryDetails({ order, ui }: { order: Order; ui: Model })
         style={{ padding: "22px 24px 8px" }}
         items={events.map(({ title, date }) => ({
           title,
-          description: date < 0 ? undefined : clock(date),
+          description: date < 0 ? undefined : stamp(date),
           status: title === "取消" ? "error" : date < 0 ? "wait" : "finish",
         }))}
       />

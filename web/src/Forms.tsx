@@ -259,7 +259,7 @@ export function OrderActions({ ui, o }: { ui: UI; o: Order }) {
     </div>
   );
 }
-function Detail({ ui, o }: { ui: UI; o: Order }) {
+export function Detail({ ui, o }: { ui: UI; o: Order }) {
   const { m, s } = ui,
     w = s.workers[o.worker - 1];
   return (
@@ -391,13 +391,28 @@ function Options({ ui, settings }: { ui: UI; settings: boolean }) {
           className="danger"
           onClick={async () => {
             if (
-              confirm("将清空全部订单、归档和人员配置，恢复初始演示场景。确定重置？") &&
+              confirm("将清空全部订单、归档和人员配置，恢复三人空白场景。确定重置？") &&
               (await ui.act("reset"))
             )
               ui.open(null);
           }}
         >
-          重置演示场景
+          恢复空白场景
+        </button>
+      )}
+      {settings && (
+        <button
+          type="button"
+          style={{ marginLeft: 8 }}
+          onClick={async () => {
+            if (
+              confirm("将用 30 天的模拟数据替换当前订单、归档和人员配置，确定载入？") &&
+              (await ui.act("demo"))
+            )
+              ui.open(null);
+          }}
+        >
+          载入午高峰场景
         </button>
       )}
       <Footer save={settings ? "保存设置" : "生成并上班"} close={() => ui.open(null)} />

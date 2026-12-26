@@ -54,10 +54,11 @@ export default function CampusMap({ s, m, act, order, search, onPlace, selected,
     ob.observe(box.current!);
     return () => ob.disconnect();
   }, []);
-  const focus = order?.id ?? search?.path.join("-");
+  const focus = order?.id ?? search?.path.join("-") ?? selected;
   useEffect(() => {
     if (!order && !search) {
-      set(home);
+      const point = selected == null ? null : m.nodes[selected];
+      set(embedded && point ? { x: point[0], y: point[1], z: 2.7 } : home);
       return;
     }
     const points = [...highlighted, ...(order?.trace || []), ...(person?.path || [])].map(

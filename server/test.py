@@ -36,8 +36,8 @@ def act(op, code=200, **params):
 
 
 @contextlib.contextmanager
-def server(tmp):
-    env = dict(os.environ, PORT=str(PORT), DB_PATH=tmp+"/test.db",
+def server(tmp, demo="0"):
+    env = dict(os.environ, SMARTROUTE_DEMO=demo, PORT=str(PORT), DB_PATH=tmp+"/test.db",
                BUILD_DIR=tmp, WEB_ROOT=tmp)
     proc = subprocess.Popen(["sh", "server/run.sh"], cwd=ROOT, env=env,
                             stdout=subprocess.PIPE)
@@ -106,3 +106,35 @@ with tempfile.TemporaryDirectory() as tmp:
     with server(tmp):
         assert api("state") == final
 print("HTTP, concurrency, pause/resume, fees, archive and SQLite recovery OK")
+
+with tempfile.TemporaryDirectory() as tmp:
+    with server(tmp, demo="1"):
+        demo = api("state")
+        assert len(demo["workers"]) == 12 and len(demo["orders"]) > 200 and not demo["running"]
+        assert {o["status"] for o in demo["orders"]} == set(range(6))
+        trips = {}
+        for o in demo["orders"]:
+            if o["status"] == 4:
+                assert o["trace"][-1] == o["to"]
+                assert o["created"] <= o["assigned"] <= o["picked"] <= o["sent"] <= o["finished"]
+            if o["trip"]:
+                assert trips.setdefault(o["trip"], o["worker"]) == o["worker"]
+        days = api("reports")
+        assert len(days) == 30 and sum(d["orders"] for d in days) == len(demo["orders"])
+        assert sum(d["cents"] for d in days) == demo["totals"][3]
+        for d in days:
+            orders = [o for o in demo["orders"] if (o["created"]+43200)//86400 == d["day"]]
+            done = [o for o in orders if o["status"] == 4]
+            assert d["delivered"] == len(done) and d["orders"] == len(orders)
+            assert d["cents"] == sum(o["fee"] for o in done)
+            assert d["seconds"] == sum(o["finished"]-o["created"] for o in done)
+        assert len(api("sites")) == 16
+        api("sites", {"id": 99, "note": "invalid"}, 422)
+        api("sites", {"id": 0, "note": "演示窗口"})
+        print("30 days:", len(demo["orders"]), "orders,", len(trips), "trips,", demo["totals"])
+    with server(tmp):
+        assert api("state") == demo
+        assert api("sites")[0]["note"] == "演示窗口"
+        act("reset")
+        assert sum(d["orders"] for d in api("reports")) == 0
+        assert act("demo") == demo

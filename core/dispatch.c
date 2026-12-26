@@ -163,6 +163,16 @@ const char *assign(State *s, Order *o, int requested) {
     o->manual = requested != 0;
     o->worker = requested ? requested : list[0].id;
     o->sequence = ++s->sequence;
+    // A trip starts with its first reservation. All subsequent pickups share that identifier.
+    o->trip = o->sequence;
+    for (int i = 0; i < s->order_count; i++) {
+        const Order *other = &s->orders[i];
+        if (other != o && other->worker == o->worker &&
+            (other->status == ASSIGNED || other->status == PICKED)) {
+            o->trip = other->trip;
+            break;
+        }
+    }
     o->assigned = s->now;
     o->held = false;
     o->status = ASSIGNED;

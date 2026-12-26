@@ -1,5 +1,6 @@
 // Refine FineFoods (MIT) · see docs/finefoods.md and public/Refine-LICENSE.txt
 import { BikeWhiteIcon } from "./BikeWhiteIcon";
+import { useConfigProvider } from "../context";
 import { Tag, theme } from "antd";
 import { CheckCircleOutlined, PoweroffOutlined } from "@ant-design/icons";
 
@@ -11,6 +12,7 @@ type Props = {
 
 export const CourierStatus = ({ value }: Props) => {
   const { token } = theme.useToken();
+  const { mode } = useConfigProvider();
 
   const variant = {
     Available: {
@@ -47,7 +49,7 @@ export const CourierStatus = ({ value }: Props) => {
     <Tag
       color={tagColor}
       style={{
-        color: tagTextColor.light,
+        color: tagTextColor[mode],
         marginInlineEnd: "0",
       }}
       icon={icon}

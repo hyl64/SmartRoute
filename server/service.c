@@ -68,14 +68,24 @@ int service_init(const char *file) {
                      "(id INTEGER PRIMARY KEY, body TEXT NOT NULL)",
                      NULL, NULL, NULL) != SQLITE_OK)
         return 0;
+    if (!reports_init(db))
+        return 0;
     sqlite3_stmt *stmt = NULL;
     if (sqlite3_prepare_v2(db, "SELECT body FROM dispatch_v1 WHERE id=1", -1, &stmt, NULL) !=
         SQLITE_OK)
         return 0;
     int rc = sqlite3_step(stmt);
-    if (rc == SQLITE_DONE)
-        reset_demo(&current);
-    else if (rc != SQLITE_ROW || !restore(&current, (const char *)sqlite3_column_text(stmt, 0)))
+    if (rc == SQLITE_DONE) {
+        sqlite3_finalize(stmt);
+        stmt = NULL;
+        const char *demo = getenv("SMARTROUTE_DEMO");
+        if (demo && !strcmp(demo, "0"))
+            reset_demo(&draft);
+        else if (!seed_campus(&draft))
+            return 0;
+        if (!publish())
+            return 0;
+    } else if (rc != SQLITE_ROW || !restore(&current, (const char *)sqlite3_column_text(stmt, 0)))
         return 0;
     sqlite3_finalize(stmt);
     srand((unsigned)time(NULL));
@@ -97,9 +107,17 @@ char *service_request(const char *url, const char *body, const char **status) {
         res = snapshot(&current, true);
     else if (!body && !strcmp(url, "/api/map"))
         res = roadmap();
+    else if (!body && !strcmp(url, "/api/reports"))
+        res = report(db, current.now);
+    else if (!body && !strcmp(url, "/api/sites"))
+        res = site_list(db);
     else if (body && !json_object_is_type(req, json_type_object))
         error = "请输入有效 JSON 对象";
-    else if (body && !strcmp(url, "/api/action")) {
+    else if (body && !strcmp(url, "/api/sites")) {
+        error = edit_site(db, req);
+        if (!error)
+            res = site_list(db);
+    } else if (body && !strcmp(url, "/api/action")) {
         draft = current;
         error = command(&draft, req);
         if (!error) {
@@ -129,6 +147,10 @@ char *service_request(const char *url, const char *body, const char **status) {
         error = "接口不存在";
     }
     pthread_mutex_unlock(&lock);
+    if (!error && !res) {
+        error = "报表暂不可用";
+        *status = "500 Internal Server Error";
+    }
     if (error) {
         if ((*status)[0] == '2')
             *status = "422 Unprocessable Content";

@@ -4,6 +4,7 @@
 
 static void unassign(Order *o) {
     o->worker = 0;
+    o->trip = 0;
     o->status = PENDING;
     o->assigned = -1;
     o->rating_count = o->trace_count = 0;

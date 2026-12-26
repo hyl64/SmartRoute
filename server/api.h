@@ -26,3 +26,8 @@ Json *roadmap(void);
 Json *compare(int start, int end);
 Json *candidates(const State *s, int from, int to);
 const char *command(State *s, Json *req);
+
+bool reports_init(sqlite3 *db);
+Json *report(sqlite3 *db, int now);
+Json *site_list(sqlite3 *db);
+const char *edit_site(sqlite3 *db, Json *req);

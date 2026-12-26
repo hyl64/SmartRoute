@@ -121,6 +121,7 @@ static Json *order_json(const Order *o) {
     put(j, "status", number(o->status));
     put(j, "worker", number(o->worker));
     put(j, "sequence", number(o->sequence));
+    put(j, "trip", number(o->trip));
     put(j, "manual", boolean(o->manual));
     put(j, "held", boolean(o->held));
     put(j, "archived", boolean(o->archived));
@@ -230,6 +231,7 @@ static bool unpack(State *s, Json *j) {
                      .held = flag(a, "held"),
                      .archived = flag(a, "archived"),
                      .sequence = val(a, "sequence"),
+                     .trip = field(a, "trip") ? val(a, "trip") : val(a, "sequence"),
                      .created = val(a, "created"),
                      .assigned = val(a, "assigned"),
                      .picked = val(a, "picked"),

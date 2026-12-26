@@ -30,53 +30,12 @@ svg.lucide {
   height: 17px;
   flex-shrink: 0;
 }
-.ant-layout-sider {
-  border-right: 1px solid #eee;
-}
-.ant-layout-sider .ant-menu {
-  border-inline-end: none !important;
-  padding: 8px;
-}
-.ant-layout-sider .ant-menu-inline-collapsed {
-  padding: 0;
-}
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 64px;
-  justify-content: center;
-  font-size: 17px;
-  white-space: nowrap;
-}
-.siteHead.ant-layout-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  border-bottom: 1px solid #eee;
-  padding: 0 24px;
-  height: 64px;
-  line-height: normal;
-}
-.content {
-  padding: 20px 24px 24px;
-  min-width: 0;
-}
-.heading {
-  margin-bottom: 18px;
-}
-.ant-card-head .ant-typography {
-  font-weight: 550 !important;
-}
-.ant-card-head .anticon {
-  font-size: 16px;
-}
 .ant-tag {
   margin-inline-end: 0;
 }
 .deskMap,
 .feed {
-  height: clamp(435px, calc(100dvh - 334px), 790px);
+  height: 432px;
   display: flex;
   flex-direction: column;
 }
@@ -513,9 +472,6 @@ footer {
   .deskMap {
     height: 520px;
   }
-  .siteHead.ant-layout-header {
-    padding: 0 16px;
-  }
 }
 @media (max-width: 600px) {
   .content {
@@ -560,5 +516,125 @@ footer {
   }
   .lab section {
     padding: 12px;
+  }
+}
+
+.ant-layout-header {
+  line-height: normal !important;
+  display: grid;
+  align-items: center;
+}
+.ant-layout-header .ant-row {
+  width: 100%;
+}
+.ant-layout-content,
+.ant-layout {
+  min-width: 0;
+}
+.platform .ant-card .ant-card-head {
+  min-height: 53px;
+}
+.platform .ant-col {
+  min-width: 0;
+}
+.ant-drawer .mini {
+  height: 310px;
+}
+.platform .ant-page-header-heading-extra {
+  flex-wrap: wrap;
+}
+html[data-theme="dark"] {
+  --ink: #ededed;
+  --grey: #bbb;
+  --line: #383838;
+  background: #141414;
+}
+html[data-theme="dark"]
+  :is(
+    .lab section,
+    .lab button,
+    .modal button:not(.primary),
+    .modal input,
+    .modal select,
+    .lab select,
+    .modal .tabs
+  ) {
+  background: #202020;
+  border-color: #444;
+  color: #eee;
+}
+html[data-theme="dark"]
+  :is(.lab button.chosen, .modal .tabs button.active, .activeOrder, .winner, .feed .ant-list-item:hover) {
+  background: #432b20;
+  color: #ffaf69;
+}
+html[data-theme="dark"] :is(.modal p, .hint, .lab p) {
+  color: #bfbfbf;
+  border-color: #353535;
+}
+html[data-theme="dark"] :is(.map, .trip, .map button:not(.primary)) {
+  color: #313747;
+}
+@media (max-width: 991px) {
+  .feed {
+    height: 420px;
+    max-height: 420px;
+  }
+  .ant-layout-content {
+    padding: 12px !important;
+  }
+}
+@media (max-width: 600px) {
+  .platform .ant-page-header-heading-extra .ant-space {
+    gap: 4px !important;
+  }
+  .platform .ant-page-header-heading-extra .ant-btn {
+    font-size: 12px;
+    padding: 4px 7px;
+  }
+  .platform .ant-card .ant-card-head {
+    padding-inline: 12px;
+  }
+  .platform .ant-card-body {
+    min-width: 0;
+  }
+  .ant-layout-header {
+    height: 58px !important;
+  }
+}
+.deskMap .playback {
+  order: -1;
+  border-top: 0;
+  border-bottom: 1px solid var(--line);
+  padding: 9px 16px;
+}
+.platform .ant-page-header-heading-title {
+  white-space: normal;
+  line-height: 1.6;
+}
+.ant-layout-sider .ant-menu-item a {
+  white-space: nowrap;
+}
+.ant-drawer .ant-table-wrapper {
+  border-radius: 10px;
+  overflow: hidden;
+}
+html[data-theme="dark"] .map .roadTools button:not(.primary),
+html[data-theme="dark"] .map .zoom button {
+  color: #26384f;
+}
+@media (max-width: 600px) {
+  .platform .ant-page-header-heading-title .ant-space {
+    gap: 2px !important;
+  }
+  .platform .ant-page-header-heading-title .ant-typography {
+    display: block;
+    font-size: 12px !important;
+  }
+  .platform .ant-page-header-heading-extra .ant-btn {
+    padding-inline: 5px;
+  }
+  .platform .ant-card-body .ant-table-wrapper {
+    max-width: 100%;
   }
 }
