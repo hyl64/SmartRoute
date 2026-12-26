@@ -111,6 +111,8 @@ with tempfile.TemporaryDirectory() as tmp:
     with server(tmp, demo="1"):
         demo = api("state")
         assert len(demo["workers"]) == 12 and len(demo["orders"]) > 200 and not demo["running"]
+        assert not any(o["held"] for o in demo["orders"]), "demo orders should enter automatic assignment"
+        assert demo["totals"][:2] == [4, 18]
         assert {o["status"] for o in demo["orders"]} == set(range(6))
         trips = {}
         for o in demo["orders"]:
@@ -138,3 +140,38 @@ with tempfile.TemporaryDirectory() as tmp:
         act("reset")
         assert sum(d["orders"] for d in api("reports")) == 0
         assert act("demo") == demo
+        assert demo["nextArrival"] == demo["now"] + 32
+        act("manualNext", enabled=True)
+        act("speed", speed=10)
+        act("play", running=True)
+        for _ in range(90):
+            live = api("state")
+            if len(live["orders"]) > len(demo["orders"]):
+                break
+            time.sleep(.1)
+        paused = act("play", running=False)
+        assert all(o["worker"] and not o["manual"] for o in paused["orders"][257:261])
+        assert paused["totals"][0] == 1, paused["totals"]
+        manual = paused["orders"][-1]
+        assert manual["held"] and not paused["manualNext"]
+        assert manual["created"] == demo["nextArrival"]
+        assert paused["orders"][-2]["id"] == 1263
+        print("scheduled order", manual["id"], "arrived", paused["totals"])
+    with server(tmp):
+        assert api("state") == paused
+        candidates = api("candidates", {"from":manual["from"], "to":manual["to"]})
+        eligible = [r for r in candidates if not r.get("reason")]
+        assert eligible
+        assert act("assign", id=manual["id"], worker=eligible[-1]["id"])["orders"][-1]["manual"]
+        act("speed", speed=30)
+        act("play", running=True)
+        for _ in range(80):
+            auto = api("state")["orders"][264:]
+            if auto and auto[0]["worker"]:
+                break
+            time.sleep(.1)
+        act("arrivals", enabled=False)
+        assert auto and auto[0]["worker"] and not auto[0]["manual"], auto
+        assert auto[0]["assigned"] >= auto[0]["created"] + 24
+        assert not api("state")["nextArrival"]
+        print("manual and automatic dispatch OK")

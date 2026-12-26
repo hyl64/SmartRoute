@@ -1,10 +1,16 @@
 import { useRef, useState, useEffect } from "react";
 import { Bike, Plus, Minus, Scan, Construction, Undo2, Navigation2 } from "lucide-react";
+import { useConfigProvider } from "./context";
+import type { createCampus } from "./campusScene";
 import type { Model, Order, Point, Search } from "./api";
 
 type Props = Model & {
   order?: Order;
+  three?: boolean;
+  fallback?: () => void;
   search?: Search;
+  frame?: number;
+  endpoints?: number[];
   onPlace?: (id: number) => void;
   selected?: number;
   embedded?: boolean;
@@ -33,20 +39,68 @@ const captions: [number, number, string][] = [
 ];
 const home = { x: 1430, y: 1550, z: 1 };
 
-export default function CampusMap({ s, m, act, order, search, onPlace, selected, embedded }: Props) {
+export default function CampusMap({
+  s,
+  m,
+  act,
+  order,
+  three = false,
+  fallback,
+  search,
+  frame = 0,
+  endpoints,
+  onPlace,
+  selected,
+  embedded,
+}: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [size, resize] = useState([800, 520]);
   const [edit, editing] = useState(false);
   const [view, set] = useState(home);
   const drag = useRef<{ x: number; y: number; v: typeof home; moved: boolean } | null>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const [scene, setScene] = useState<ReturnType<typeof createCampus>>();
+  const [, refresh] = useState(0);
+  const { mode } = useConfigProvider();
+  useEffect(() => {
+    if (!three) return;
+    let mounted = true;
+    let campus: ReturnType<typeof createCampus> | undefined;
+    const fail = () => {
+      if (mounted) fallback?.();
+    };
+    editing(false);
+    import("./campusScene")
+      .then(({ createCampus }) => {
+        if (!mounted || !stage.current) return;
+        campus = createCampus(stage.current, () => refresh((n) => n + 1), fail);
+        setScene(campus);
+      })
+      .catch((err) => {
+        console.warn("3D 沙盘不可用", err);
+        fail();
+      });
+    return () => {
+      mounted = false;
+      campus?.dispose();
+      setScene(undefined);
+    };
+  }, [three]);
+  useEffect(() => {
+    scene?.night(mode === "dark");
+  }, [mode, scene]);
+  useEffect(() => {
+    scene?.reset(view.x, view.y, view.z);
+  }, [scene, view]);
   const [width, height] = size;
-  const scale = Math.min(width / 2640, height / 1970) * view.z;
-  const project = ([x, y]: Point) =>
-    [(x - view.x) * scale + width / 2, (y - view.y) * scale + height / 2] as Point;
+  const scale = scene?.scale ?? Math.min(width / 2640, height / 1970) * view.z;
+  const project =
+    scene?.project ??
+    (([x, y]: Point) => [(x - view.x) * scale + width / 2, (y - view.y) * scale + height / 2] as Point);
   const at = (k: number) => project(m.nodes[k]);
   const person = order && order.status > 0 && order.status < 4 ? s.workers[order.worker - 1] : undefined;
   const pos = person ? project([person.x, person.y]) : null;
-  const highlighted = order ? [order.from, order.to, ...(person?.stops || [])] : search?.path || [];
+  const highlighted = order ? [order.from, order.to, ...(person?.stops || [])] : endpoints || [];
   useEffect(() => {
     const ob = new ResizeObserver(([e]) =>
       resize([e.contentRect.width || 800, e.contentRect.height || 520]),
@@ -61,9 +115,12 @@ export default function CampusMap({ s, m, act, order, search, onPlace, selected,
       set(embedded && point ? { x: point[0], y: point[1], z: 2.7 } : home);
       return;
     }
-    const points = [...highlighted, ...(order?.trace || []), ...(person?.path || [])].map(
-      (i) => m.nodes[i],
-    );
+    const points = [
+      ...highlighted,
+      ...(search?.visited || []),
+      ...(order?.trace || []),
+      ...(person?.path || []),
+    ].map((i) => m.nodes[i]);
     if (!points.length) {
       set(home);
       return;
@@ -85,6 +142,10 @@ export default function CampusMap({ s, m, act, order, search, onPlace, selected,
     });
   }, [focus, width, height]);
   function zoom(f: number, dx = 0, dy = 0) {
+    if (scene) {
+      scene.zoom(f);
+      return;
+    }
     const z = Math.min(9, Math.max(0.8, view.z * f));
     const diff = (1 - view.z / z) / scale;
     set({ ...view, z, x: view.x + dx * diff, y: view.y + dy * diff });
@@ -97,6 +158,15 @@ export default function CampusMap({ s, m, act, order, search, onPlace, selected,
   );
   const traffic =
     search || (embedded && !order) ? [] : s.workers.filter((w) => w.online && (!order || person === w));
+  const visited = new Set(search?.visited.slice(0, frame));
+  const frontier = new Set<number>();
+  if (search && frame < search.visited.length) {
+    m.roads.forEach(([a, b], i) => {
+      if (s.closed.includes(i)) return;
+      if (visited.has(a) && !visited.has(b)) frontier.add(b);
+      if (visited.has(b) && !visited.has(a)) frontier.add(a);
+    });
+  }
   const seen: Point[] = [];
   function label(i: number) {
     const [x, y] = at(i);
@@ -159,11 +229,22 @@ export default function CampusMap({ s, m, act, order, search, onPlace, selected,
   }
   return (
     <div className="map" ref={box}>
+      {three && (
+        <div className="scene" ref={stage}>
+          {!scene && <span>正在载入三维校园…</span>}
+        </div>
+      )}
       <svg
         width="100%"
         height="100%"
         textAnchor="middle"
-        style={{ touchAction: "none", cursor: edit ? "crosshair" : "grab" }}
+        style={{
+          position: "absolute",
+          inset: 0,
+          pointerEvents: three ? "none" : "auto",
+          touchAction: "none",
+          cursor: edit ? "crosshair" : "grab",
+        }}
         onWheel={(e) => {
           if (embedded && !e.ctrlKey) return;
           const r = e.currentTarget.getBoundingClientRect();
@@ -188,14 +269,16 @@ export default function CampusMap({ s, m, act, order, search, onPlace, selected,
           }
         }}
       >
-        <image
-          href="/campus.webp"
-          x={project([-46, 448])[0]}
-          y={project([-46, 448])[1]}
-          width={(5120 * scale) / 1.5}
-          height={(3200 * scale) / 1.5}
-          preserveAspectRatio="none"
-        />
+        {!three && (
+          <image
+            href="/campus.webp"
+            x={project([-46, 448])[0]}
+            y={project([-46, 448])[1]}
+            width={(5120 * scale) / 1.5}
+            height={(3200 * scale) / 1.5}
+            preserveAspectRatio="none"
+          />
+        )}
         {captions.map(([x, y, n], i) => {
           const [a, b] = project([x, y]);
           return (
@@ -230,10 +313,22 @@ export default function CampusMap({ s, m, act, order, search, onPlace, selected,
         )}
         {search && (
           <>
-            {search.visited.map((i) => (
+            {[...frontier].map((i) => (
+              <circle
+                key={"f" + i}
+                cx={at(i)[0]}
+                cy={at(i)[1]}
+                r={5}
+                fill="white"
+                stroke="#9255dd"
+                strokeWidth={2}
+              />
+            ))}
+            {[...visited].map((i) => (
               <circle key={i} cx={at(i)[0]} cy={at(i)[1]} r={4} fill="#8950e1" opacity=".65" />
             ))}
-            {path(search.path.map(at), "#2862f6")}
+            {frame >= search.visited.length &&
+              path(search.path.slice(-(frame - search.visited.length + 1)).map(at), "#2862f6")}
           </>
         )}
         {traffic.map(
@@ -247,7 +342,19 @@ export default function CampusMap({ s, m, act, order, search, onPlace, selected,
           m.names
             .map((_, i) => i)
             .sort((a, b) => Number(highlighted.includes(b)) - Number(highlighted.includes(a)))
+            .filter((i) => !search || highlighted.includes(i))
             .map(label)}
+        {search && frame > 0 && frame <= search.visited.length && (
+          <circle
+            data-current={search.visited[frame - 1]}
+            cx={at(search.visited[frame - 1])[0]}
+            cy={at(search.visited[frame - 1])[1]}
+            r={7}
+            fill="#fa6817"
+            stroke="white"
+            strokeWidth={2}
+          />
+        )}
         {!edit &&
           traffic.map((w) => {
             const [x, y] = project([w.x, w.y]);
@@ -285,7 +392,7 @@ export default function CampusMap({ s, m, act, order, search, onPlace, selected,
             </polyline>
           ))}
       </svg>
-      {!embedded && !search && (
+      {!three && !embedded && !search && (
         <div className="roadTools">
           <button className={edit ? "primary" : ""} onClick={() => editing(!edit)}>
             <Construction />
@@ -300,6 +407,7 @@ export default function CampusMap({ s, m, act, order, search, onPlace, selected,
           {edit && <span>点击路段切换通行</span>}
         </div>
       )}
+      {scene && <span className="orbitHint">拖动旋转 · 右键平移</span>}
       <div className="zoom">
         <button title="放大" onClick={() => zoom(1.4)}>
           <Plus />
@@ -307,12 +415,23 @@ export default function CampusMap({ s, m, act, order, search, onPlace, selected,
         <button title="缩小" onClick={() => zoom(0.714)}>
           <Minus />
         </button>
-        <button title="全校视图" onClick={() => set(home)}>
+        <button
+          title="全校视图"
+          onClick={() => {
+            set(home);
+            scene?.reset();
+          }}
+        >
           <Scan />
         </button>
       </div>
       <div className="north">
-        <Navigation2 size={16} fill="currentColor" />N
+        <Navigation2
+          style={{ transform: "rotate(" + (scene?.bearing || 0) + "rad)" }}
+          size={16}
+          fill="currentColor"
+        />
+        N
       </div>
     </div>
   );

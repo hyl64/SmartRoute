@@ -21,7 +21,7 @@ export default memo(function Charts({ days, revision }: { days: number; revision
     return (
       <Alert type="error" message="未能读取配送报表" action={<a onClick={() => refetch()}>重新加载</a>} />
     );
-  if (!result?.data?.length) return <div style={{ height: 258 }}>正在读取报表…</div>;
+  if (!result?.data?.length) return <div style={{ height: 230 }}>正在读取报表…</div>;
   const rows = result.data.slice(-days);
   return (
     <Row gutter={[16, 16]}>
@@ -62,7 +62,7 @@ export default memo(function Charts({ days, revision }: { days: number; revision
                 </Tooltip>
               }
             >
-              <Plot height={170} data={data} />
+              <Plot height={132} data={data} />
             </CardWithPlot>
           </Col>
         );

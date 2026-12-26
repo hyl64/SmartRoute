@@ -134,6 +134,25 @@ void release_if_idle(State *s, Worker *w) {
     }
 }
 
+Order *new_order(State *s, int from, int to) {
+    if (s->order_count >= ORDER_LIMIT)
+        return NULL;
+    if (s->order_count + 1 == ORDER_LIMIT) {
+        s->next_arrival = 0;
+        s->manual_next = false;
+    }
+    Order *o = &s->orders[s->order_count++];
+    *o = (Order){.id = 1000 + s->order_count,
+                 .from = from,
+                 .to = to,
+                 .created = s->now,
+                 .assigned = -1,
+                 .picked = -1,
+                 .sent = -1,
+                 .finished = -1};
+    return o;
+}
+
 const char *assign(State *s, Order *o, int requested) {
     Rating list[STAFF_LIMIT];
     int n = 0, previous = o->worker;
@@ -175,6 +194,7 @@ const char *assign(State *s, Order *o, int requested) {
     }
     o->assigned = s->now;
     o->held = false;
+    o->auto_at = 0;
     o->status = ASSIGNED;
     o->trace_count = 1;
     o->trace[0] = s->workers[o->worker - 1].node;
@@ -190,7 +210,7 @@ void retry(State *s) {
     // 订单按创建顺序存放，归档不改变顺序。
     for (int i = 0; i < s->order_count; i++) {
         Order *o = &s->orders[i];
-        if (o->status == PENDING && !o->held)
+        if (o->status == PENDING && !o->held && o->auto_at <= s->now)
             assign(s, o, 0);
     }
 }

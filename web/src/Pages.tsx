@@ -6,6 +6,7 @@ import {
   api,
   stamp,
   countdown,
+  dispatchNote,
   components,
   metrics,
   statuses,
@@ -15,7 +16,7 @@ import {
   type Search,
 } from "./api";
 import { Place, Route, Status, type UI } from "./Forms";
-import CampusMap from "./Map";
+import SearchReplay from "./SearchReplay";
 import { PaginationTotal } from "./finefoods/PaginationTotal";
 import { CourierStatus } from "./finefoods/CourierStatus";
 import {
@@ -137,7 +138,16 @@ export function Orders({ s, m, act, open }: UI) {
           }
         />
         <Table.Column<Order> title="取送地点" render={(_, o) => <Route m={m} o={o} />} />
-        <Table.Column<Order> title="状态" dataIndex="status" render={(_, o) => <Status o={o} />} />
+        <Table.Column<Order>
+          title="状态"
+          dataIndex="status"
+          render={(_, o) => (
+            <>
+              <Status o={o} />
+              {o.status === 0 && <div style={{ fontSize: 12 }}>{dispatchNote(s, o)}</div>}
+            </>
+          )}
+        />
         <Table.Column<Order>
           title="工作人员"
           dataIndex="worker"
@@ -160,6 +170,11 @@ export function Orders({ s, m, act, open }: UI) {
               <Button size="small" type="link" onClick={() => detail(o.id)}>
                 查看详情
               </Button>
+              {o.status === 0 && (
+                <Button type="link" size="small" onClick={() => open({ kind: "assign", id: o.id })}>
+                  手动派单
+                </Button>
+              )}
               {o.status >= 4 && !archived && (
                 <Button type="link" size="small" onClick={() => act("archive", { id: o.id })}>
                   归档
@@ -330,10 +345,15 @@ export function Lab(ui: UI) {
           ))}
         </div>
         {error && <p>{error}</p>}
-        <div className="labMap">
-          <CampusMap {...ui} embedded search={paths[i]} />
-        </div>
-        <p>蓝线为最短路径，紫点为展开节点。使用当前通行条件。</p>
+        {paths[i] && (
+          <SearchReplay
+            key={[from, to, i, closed].join(":")}
+            ui={ui}
+            search={paths[i]}
+            from={from}
+            to={to}
+          />
+        )}
       </section>
       <section className="card">
         <div className="between">

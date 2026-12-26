@@ -638,3 +638,167 @@ html[data-theme="dark"] .map .zoom button {
     max-width: 100%;
   }
 }
+
+.inflow,
+.handoff {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.handoff,
+.heldLabel {
+  background: #fff5e8;
+  color: #aa4900;
+}
+.heldLabel {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 12px;
+}
+.live {
+  overflow-anchor: none;
+}
+.live > div {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  padding-right: 8px;
+}
+.live > div:hover {
+  background: rgba(245, 121, 31, 0.06);
+}
+.live > div > button:first-child {
+  flex: 1;
+  text-align: left;
+  cursor: pointer;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  padding: 12px 0 12px 16px;
+  font: inherit;
+}
+.live time {
+  color: var(--grey);
+  margin-right: 5px;
+  font-size: 12px;
+}
+.eventInfo {
+  display: flex;
+  gap: 5px 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 6px;
+}
+.eventInfo,
+.eventInfo .ant-typography {
+  font-size: 12px;
+}
+html[data-theme="dark"] :is(.heldLabel, .handoff) {
+  background: #452915;
+  color: #ffbc94;
+}
+@media (max-width: 600px) {
+  .playback.ant-flex {
+    flex-wrap: wrap;
+  }
+  .inflow {
+    padding: 9px;
+  }
+  .live > div > button:first-child {
+    padding-left: 10px;
+  }
+}
+
+.scene {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+}
+.scene span {
+  position: absolute;
+  top: 46%;
+  width: 100%;
+  text-align: center;
+}
+.orbitHint {
+  position: absolute;
+  bottom: 10px;
+  left: 12px;
+  pointer-events: none;
+  background: #fffc;
+  color: #374762;
+  font-size: 11px;
+  padding: 3px 6px;
+  border-radius: 5px;
+}
+.replay {
+  margin-top: 14px;
+  display: grid;
+  gap: 10px;
+  font-size: 13px;
+}
+.replay input {
+  width: 100%;
+  margin: 0;
+}
+.replay > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.lab .replay select {
+  flex: 0 1 auto;
+  margin-left: auto;
+}
+.lab .replay button,
+.lab .replay select {
+  padding: 6px 9px;
+}
+@media (max-width: 600px) {
+  .legend .ant-badge {
+    display: none;
+  }
+  .lab .replay select {
+    margin-left: 0;
+  }
+}
+
+.queueLine {
+  display: grid;
+  gap: 2px;
+  padding: 7px 16px;
+  background: #edf6ff;
+  color: #1458a1;
+  font-size: 12px;
+}
+html[data-theme="dark"] .queueLine {
+  background: #122c4b;
+  color: #9ecaff;
+}
+.expandedMap.ant-col {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  padding: 12px !important;
+  background: rgba(18, 26, 44, 0.6);
+}
+.expandedMap .deskMap {
+  height: calc(100dvh - 84px);
+}
+.expandedMap .ant-card {
+  height: 100%;
+}
+body:has(.expandedMap) {
+  overflow: hidden;
+}
+@media (max-width: 600px) {
+  .legend .ant-space-item:has(.ant-badge) {
+    display: none;
+  }
+  .expandedMap.ant-col {
+    padding: 2px !important;
+  }
+}

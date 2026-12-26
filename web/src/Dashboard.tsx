@@ -1,7 +1,8 @@
 // Adapted from FineFoods Dashboard and OrderTimeline. See docs/finefoods.md.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowRight, Waypoints, X } from "lucide-react";
 import {
+  App,
   Avatar,
   Badge,
   Button,
@@ -18,6 +19,8 @@ import {
   theme,
 } from "antd";
 import {
+  FullscreenOutlined,
+  FullscreenExitOutlined,
   ShoppingOutlined,
   DownOutlined,
   PlusOutlined,
@@ -33,7 +36,8 @@ import { CardWithContent } from "./finefoods/Card";
 import { CourierIcon } from "./finefoods/CourierIcon";
 import { CourierStatus } from "./finefoods/CourierStatus";
 
-import { dayLabel, stamp, clock, countdown, type Order } from "./api";
+import { Incoming, Live } from "./Live";
+import { dispatchNote, dayLabel, stamp, clock, countdown, type Order } from "./api";
 import { Status, Route, type UI } from "./Forms";
 import CampusMap from "./Map";
 
@@ -49,10 +53,21 @@ const ranks = [Rank1Icon, Rank2Icon, Rank3Icon, Rank4Icon, Rank5Icon];
 const Charts = lazy(() => import("./Charts"));
 export default function Dashboard() {
   const ui = useOutletContext<UI>();
+  const { message } = App.useApp();
+  const [wide, expand] = useState(false);
+  useEffect(() => {
+    if (!wide) return;
+    const close = (e: KeyboardEvent) => {
+      if (e.key === "Escape") expand(false);
+    };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [wide]);
+  const [dimension, D] = useState("2D");
   const [days, period] = useState(7);
   const { s, m, act, open } = ui;
   const [focus, select] = useState(0),
-    [showStaff, toggle] = useState(false);
+    [tab, toggle] = useState("流水");
   const orders = s.orders.filter((o) => !o.archived);
   const o = orders.find((o) => o.id === focus);
   const w = o && o.status > 0 && o.status < 4 ? s.workers[o.worker - 1] : undefined;
@@ -103,7 +118,7 @@ export default function Dashboard() {
           <Route m={m} o={item} />
           <Flex align="center" justify="space-between" gap={4}>
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-              {item.reason ||
+              {dispatchNote(s, item) ||
                 [
                   person?.name,
                   item.manual ? "手动指定" : rating ? "推荐 " + rating.score.toFixed(1) + " 分" : "",
@@ -133,7 +148,7 @@ export default function Dashboard() {
         <Space wrap>
           调度总览
           <Typography.Text type="secondary" style={{ fontSize: 13, fontWeight: 400 }}>
-            待派 {s.totals[0]} · 进行中 {s.totals[1]} · 已送达 {s.totals[2]} · 累计 ¥
+            在线 {users.length} · 待派 {s.totals[0]} · 进行中 {s.totals[1]} · 已送达 {s.totals[2]} · 累计 ¥
             {(s.totals[3] / 100).toFixed(2)}
           </Typography.Text>
         </Space>
@@ -160,25 +175,47 @@ export default function Dashboard() {
     >
       <Row gutter={[16, 16]}>
         <Col span={24}>
-          <Suspense fallback={<div style={{ height: 258 }}>正在读取趋势…</div>}>
+          <Suspense fallback={<div style={{ height: 230 }}>正在读取趋势…</div>}>
             <Charts days={days} revision={[today, s.orders.length, s.totals[2], s.totals[3]].join("-")} />
           </Suspense>
         </Col>
-        <Col xl={15} lg={15} xs={24}>
+        <Col xl={wide ? 24 : 15} lg={wide ? 24 : 15} xs={24} className={wide ? "expandedMap" : ""}>
           <CardWithContent
             title="校园配送地图"
             icon={<EnvironmentOutlined style={{ color: token.colorPrimary }} />}
             extra={
-              <Space size={12} className="legend">
+              <Space size={10} className="legend">
                 <Badge color="#0b936e" text="取件点" />
                 <Badge color="#2859d2" text="送达点" />
+                <Segmented
+                  size="small"
+                  aria-label="地图维度"
+                  options={["2D", "3D"]}
+                  value={dimension}
+                  onChange={D}
+                />
+                <Button
+                  size="small"
+                  type="text"
+                  aria-label={wide ? "退出大图" : "放大地图"}
+                  icon={wide ? <FullscreenExitOutlined /> : <FullscreenOutlined />}
+                  onClick={() => expand(!wide)}
+                />
               </Space>
             }
             bodyStyles={{ padding: 0, overflow: "hidden" }}
           >
             <div className="deskMap">
               <div className="mapArea">
-                <CampusMap {...ui} order={o} />
+                <CampusMap
+                  {...ui}
+                  order={o}
+                  three={dimension === "3D"}
+                  fallback={() => {
+                    D("2D");
+                    message.warning("无法载入 3D 校园，已切回 2D。请检查 WebGL 2 支持。");
+                  }}
+                />
                 {o && (
                   <div className="trip">
                     <Waypoints />
@@ -199,12 +236,14 @@ export default function Dashboard() {
               <Flex align="center" justify="space-between" gap={6} className="playback">
                 <Space>
                   <Button
-                    shape="circle"
+                    size="middle"
                     type="primary"
                     aria-label={s.running ? "暂停" : "播放"}
                     icon={s.running ? <PauseOutlined /> : <CaretRightOutlined />}
                     onClick={() => act("play", { running: !s.running })}
-                  />
+                  >
+                    {s.running ? "暂停" : "开始仿真"}
+                  </Button>
                   <Tooltip title={"仿真日期 " + dayLabel(today)}>
                     <b>{clock(s.now)}</b>
                   </Tooltip>
@@ -225,20 +264,16 @@ export default function Dashboard() {
         </Col>
         <Col xl={9} lg={9} xs={24}>
           <CardWithContent
-            title={showStaff ? "在线人员" : "订单动态"}
+            title="调度动态"
             icon={<HistoryOutlined style={{ color: token.colorPrimary }} />}
             extra={
-              <Segmented
-                size="small"
-                options={["订单 " + orders.length, "在线 " + users.length]}
-                value={showStaff ? "在线 " + users.length : "订单 " + orders.length}
-                onChange={(v) => toggle(v.startsWith("在线"))}
-              />
+              <Segmented size="small" options={["流水", "订单", "在线"]} value={tab} onChange={toggle} />
             }
             bodyStyles={{ padding: 0 }}
           >
             <div className="feed">
-              {showStaff ? (
+              <Incoming ui={ui} />
+              {tab === "在线" ? (
                 <List
                   dataSource={users}
                   locale={{ emptyText: "暂无在线人员" }}
@@ -267,6 +302,8 @@ export default function Dashboard() {
                     </List.Item>
                   )}
                 />
+              ) : orders.length && tab === "流水" ? (
+                <Live ui={ui} focus={focus} select={select} />
               ) : orders.length ? (
                 <>
                   <div className="scroll">

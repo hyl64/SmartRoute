@@ -123,6 +123,7 @@ static Json *order_json(const Order *o) {
     put(j, "sequence", number(o->sequence));
     put(j, "trip", number(o->trip));
     put(j, "manual", boolean(o->manual));
+    put(j, "autoAt", number(o->auto_at));
     put(j, "held", boolean(o->held));
     put(j, "archived", boolean(o->archived));
     put(j, "fee", number(FEE));
@@ -145,6 +146,8 @@ Json *snapshot(const State *s, bool public_view) {
     put(j, "speed", number(s->speed));
     put(j, "wait", number(s->wait));
     put(j, "sequence", number(s->sequence));
+    put(j, "nextArrival", number(s->next_arrival));
+    put(j, "manualNext", boolean(s->manual_next));
     put(j, "running", boolean(s->running));
     for (int i = 0; i < s->staff_count; i++)
         append(workers, worker_json(s, &s->workers[i], public_view));
@@ -155,7 +158,8 @@ Json *snapshot(const State *s, bool public_view) {
             totals[0]++;
             if (public_view)
                 put(row, "reason",
-                    string(o->held                             ? "暂不派单，等待管理员操作"
+                    string(o->held                             ? "手动暂存，等待管理员操作"
+                           : o->auto_at > s->now ? "等待自动派单"
                            : !isfinite(meters(o->from, o->to)) ? "取送路线不通"
                                                                : "暂无可按时取餐的空余人员"));
         } else if (o->status < DONE)
@@ -187,6 +191,8 @@ static bool unpack(State *s, Json *j) {
     s->speed = val(j, "speed");
     s->wait = val(j, "wait");
     s->sequence = val(j, "sequence");
+    s->next_arrival = val(j, "nextArrival");
+    s->manual_next = flag(j, "manualNext");
     s->running = false;
     s->staff_count = length(workers);
     s->order_count = length(orders);
@@ -228,6 +234,7 @@ static bool unpack(State *s, Json *j) {
                      .worker = val(a, "worker"),
                      .status = val(a, "status"),
                      .manual = flag(a, "manual"),
+                     .auto_at = val(a, "autoAt"),
                      .held = flag(a, "held"),
                      .archived = flag(a, "archived"),
                      .sequence = val(a, "sequence"),

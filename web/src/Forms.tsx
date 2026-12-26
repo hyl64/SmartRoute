@@ -10,6 +10,7 @@ import {
   metrics,
   weights,
   countdown,
+  dispatchNote,
   type Model,
   type Staff,
   type Order,
@@ -23,7 +24,11 @@ export type Pane = {
 export type UI = Model & { open: (p: Pane | null) => void };
 
 export function Status({ o }: { o: Order }) {
-  return <OrderStatus status={o.status} />;
+  return o.held && o.status === 0 ? (
+    <span className="heldLabel">手动暂存</span>
+  ) : (
+    <OrderStatus status={o.status} />
+  );
 }
 export function Place({
   names,
@@ -269,7 +274,7 @@ export function Detail({ ui, o }: { ui: UI; o: Order }) {
         <Status o={o} />
       </div>
       <p>
-        {o.reason ||
+        {dispatchNote(s, o) ||
           [
             w?.name,
             o.worker ? (o.manual ? "手动指定" : "智能派单") : null,

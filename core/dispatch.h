@@ -31,6 +31,7 @@ typedef struct {
     int id, from, to, worker, sequence, trip;
     Status status;
     bool held, archived, manual;
+    int auto_at;  // 模拟来单的派单窗口截止时间，0 表示立即可派
     int created, assigned, picked, sent, finished;
     int trace[TRACE_LIMIT], trace_count;
     Rating ratings[STAFF_LIMIT];
@@ -44,6 +45,8 @@ typedef struct {
 } Worker;
 typedef struct {
     int now, speed, wait, sequence, staff_count, order_count;
+    int next_arrival;  // 0 表示关闭模拟来单
+    bool manual_next;
     bool running, closed[ROAD_LIMIT];
     Worker workers[STAFF_LIMIT];
     Order orders[ORDER_LIMIT];
@@ -63,6 +66,7 @@ void add_worker(State *s, const char *name, int node, int capacity, int speed, b
 Plan itinerary(const State *s, const Worker *w, const Order *extra);
 const char *rate(const State *s, const Worker *w, const Order *o, Rating *rating);
 const char *assign(State *s, Order *o, int requested);
+Order *new_order(State *s, int from, int to);
 void retry(State *s);
 void release_if_idle(State *s, Worker *w);
 void reroute(State *s);

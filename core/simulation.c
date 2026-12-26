@@ -118,6 +118,26 @@ static bool check_departure(State *s, Worker *w) {
     return true;
 }
 
+// 只由仿真时钟创建订单。相同时间和单号生成相同样本，重启不改变下一单。
+static void incoming(State *s) {
+    static const int sources[] = {0, 1, 4, 0, 2, 5, 3, 4, 1, 2};
+    static const int targets[] = {6, 7, 8, 9, 10, 11, 12, 6, 8, 9, 13, 14, 15};
+    unsigned seed = (unsigned)s->now * 2654435761u + (unsigned)s->order_count;
+    seed ^= seed >> 16;
+    bool held = s->manual_next;
+    s->manual_next = false;
+    s->next_arrival = 0;
+    Order *o = new_order(s, sources[seed % 10], targets[(seed / 10) % 13]);
+    if (!o)
+        return;
+    o->held = held;
+    o->auto_at = held ? 0 : s->now + 24;
+    int hour = (s->now / 3600 + 12) % 24;
+    bool peak = hour == 11 || hour == 12 || hour == 17 || hour == 18;
+    if (s->order_count < ORDER_LIMIT)
+        s->next_arrival = s->now + (peak ? 30 + (int)(seed % 36) : 90 + (int)(seed % 121));
+}
+
 void advance(State *s, int seconds) {
     if (!s->running)
         return;
@@ -131,6 +151,11 @@ void advance(State *s, int seconds) {
             changed |= check_departure(s, w);
         }
         s->now++;
+        if (s->next_arrival && s->now >= s->next_arrival)
+            incoming(s);
+        for (int i = 0; i < s->order_count; i++)
+            if (s->orders[i].status == PENDING && s->orders[i].auto_at == s->now)
+                changed = true;
         for (int i = 0; i < s->staff_count; i++) {
             Worker *w = &s->workers[i];
             if (!w->online)

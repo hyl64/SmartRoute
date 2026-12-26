@@ -19,6 +19,7 @@ export type Order = {
   worker: number;
   manual: boolean;
   held: boolean;
+  autoAt: number;
   archived: boolean;
   fee: number;
   reason?: string;
@@ -53,6 +54,8 @@ export type State = {
   sequence: number;
   now: number;
   running: boolean;
+  nextArrival: number;
+  manualNext: boolean;
   speed: number;
   wait: number;
   workers: Staff[];
@@ -101,3 +104,10 @@ export function dayLabel(day: number) {
 }
 export const stamp = (seconds: number) =>
   seconds < 0 ? "—" : dayLabel(Math.floor((seconds + 43200) / 86400)).slice(5) + " " + clock(seconds);
+
+export function dispatchNote(s: State, o: Order) {
+  if (o.status !== 0) return "";
+  if (o.held) return "手动暂存 · 等待管理员";
+  if (o.autoAt > s.now) return o.autoAt - s.now + " 秒后自动派单";
+  return (o.reason || "暂无合适人员") + " · 自动重试";
+}

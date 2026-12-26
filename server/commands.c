@@ -78,6 +78,24 @@ const char *command(State *s, Json *req) {
         reset_demo(s);
         return NULL;
     }
+    if (!strcmp(op, "arrivals")) {
+        if (!json_object_is_type(field(req, "enabled"), json_type_boolean))
+            return "请指定是否模拟来单";
+        if (!flag(req, "enabled")) {
+            s->next_arrival = 0;
+            s->manual_next = false;
+        } else if (s->order_count == ORDER_LIMIT)
+            return "演示数据已达 500 单";
+        else if (!s->next_arrival)
+            s->next_arrival = s->now + 12;
+        return NULL;
+    }
+    if (!strcmp(op, "manualNext")) {
+        if (!s->next_arrival || !json_object_is_type(field(req, "enabled"), json_type_boolean))
+            return "请先开启模拟来单";
+        s->manual_next = flag(req, "enabled");
+        return NULL;
+    }
     if (!strcmp(op, "play")) {
         if (!json_object_is_type(field(req, "running"), json_type_boolean))
             return "缺少播放状态";
@@ -122,18 +140,10 @@ const char *command(State *s, Json *req) {
     if (!strcmp(op, "create")) {
         if (field(req, "hold") && !json_object_is_type(field(req, "hold"), json_type_boolean))
             return "无效派单选项";
-        if (s->order_count == ORDER_LIMIT)
+        Order *o = new_order(s, from, to);
+        if (!o)
             return "演示数据已达 500 单";
-        Order *o = &s->orders[s->order_count++];
-        *o = (Order){.id = 1000 + s->order_count,
-                     .from = from,
-                     .to = to,
-                     .held = flag(req, "hold"),
-                     .created = s->now,
-                     .assigned = -1,
-                     .picked = -1,
-                     .sent = -1,
-                     .finished = -1};
+        o->held = flag(req, "hold");
         if (o->held && who)
             return "暂不派单时不能指定人员";
         if (who)
@@ -150,6 +160,7 @@ const char *command(State *s, Json *req) {
             Order *o = &s->orders[i];
             if (o->status == PENDING && selected(ids, o->id)) {
                 o->held = false;
+                o->auto_at = 0;
                 assign(s, o, 0);
             }
         }
