@@ -1,20 +1,34 @@
+// Adapted from FineFoods Dashboard and OrderTimeline. See docs/finefoods.md.
 import { useState } from "react";
+import { ArrowRight, Waypoints, X } from "lucide-react";
 import {
-  MapPinned,
-  Inbox,
-  Timer,
-  PackageCheck,
-  Wallet,
-  Pause,
-  Play,
-  ChevronRight,
-  Bike,
-  Clock3,
-  Waypoints,
-  ArrowRight,
-  X,
-  Layers,
-} from "lucide-react";
+  Avatar,
+  Badge,
+  Button,
+  Col,
+  Flex,
+  List,
+  Row,
+  Segmented,
+  Space,
+  Statistic,
+  Typography,
+  theme,
+} from "antd";
+import {
+  ClockCircleOutlined,
+  CheckCircleOutlined,
+  EnvironmentOutlined,
+  WalletOutlined,
+  PauseOutlined,
+  CaretRightOutlined,
+  HistoryOutlined,
+  ThunderboltOutlined,
+} from "@ant-design/icons";
+import { CardWithContent, CardWithPlot } from "./finefoods/Card";
+import { CourierIcon } from "./finefoods/CourierIcon";
+import { CourierStatus } from "./finefoods/CourierStatus";
+import { BikeWhiteIcon } from "./finefoods/BikeWhiteIcon";
 import { clock, countdown, type Order } from "./api";
 import { Status, Route, type UI } from "./Forms";
 import CampusMap from "./Map";
@@ -34,195 +48,213 @@ export default function Dashboard(ui: UI) {
       select(first.orders.at(-1)!.id);
     }
   }
+
+  const { token } = theme.useToken();
+  const stats = [
+    { title: "待派单", color: token.orange6, icon: <ClockCircleOutlined /> },
+    { title: "进行中", color: token.blue6, icon: <BikeWhiteIcon /> },
+    { title: "已送达", color: token.green6, icon: <CheckCircleOutlined /> },
+    { title: "配送费合计", color: token.purple6, icon: <WalletOutlined /> },
+  ];
   function row(item: Order) {
     const person = s.workers[item.worker - 1],
       rating = item.ratings.find((r) => r.id === item.worker);
     return (
-      <article key={item.id} className={item === o ? "chosen" : ""}>
-        <button className="entry" onClick={() => select(item === o ? 0 : item.id)}>
-          <div className="between">
-            <b>#{item.id}</b>
-            <Status o={item} />
-          </div>
+      <List.Item
+        key={item.id}
+        className={item === o ? "activeOrder" : ""}
+        style={{ cursor: "pointer", padding: "16px 20px" }}
+        onClick={() => select(item === o ? 0 : item.id)}
+      >
+        <Flex vertical gap={8} style={{ width: "100%" }}>
+          <Flex align="center" justify="space-between">
+            <Space>
+              <Status o={item} />
+              <Typography.Text strong>#{item.id}</Typography.Text>
+            </Space>
+            <Typography.Text type="secondary">{clock(item.created)}</Typography.Text>
+          </Flex>
           <Route m={m} o={item} />
-        </button>
-        <div className="between">
-          <small>
-            {item.reason ||
-              [
-                person?.name,
-                item.manual ? "手动指定" : rating ? "推荐 " + rating.score.toFixed(1) + " 分" : "",
-                item.status < 4 ? countdown(s, person) : clock(item.finished),
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-          </small>
-          <button className="link" onClick={() => open({ kind: "detail", id: item.id })}>
-            详情
-            <ChevronRight />
-          </button>
-        </div>
-      </article>
+          <Flex align="center" justify="space-between" gap={4}>
+            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+              {item.reason ||
+                [
+                  person?.name,
+                  item.manual ? "手动指定" : rating ? "推荐 " + rating.score.toFixed(1) + " 分" : "",
+                  item.status < 4 ? countdown(s, person) : clock(item.finished) + " 结束",
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+            </Typography.Text>
+            <Button
+              type="link"
+              size="small"
+              onClick={(e) => {
+                e.stopPropagation();
+                open({ kind: "detail", id: item.id });
+              }}
+            >
+              详情
+            </Button>
+          </Flex>
+        </Flex>
+      </List.Item>
     );
   }
   return (
-    <>
-      <div className="metrics">
-        {[Inbox, Timer, PackageCheck, Wallet].map((Icon, i) => (
-          <section className={"card metric c" + i} key={i}>
-            <i className="tile">
-              <Icon />
-            </i>
-            <div>
-              <small>{["待派单", "进行中", "已送达", "配送费合计"][i]}</small>
-              <div className="num">
-                {i === 3 ? (
-                  <>
-                    <em>¥</em>
-                    {(s.totals[i] / 100).toFixed(2)}
-                  </>
-                ) : (
-                  <>
-                    {s.totals[i]}
-                    <em>单</em>
-                  </>
-                )}
-              </div>
-            </div>
-          </section>
-        ))}
-      </div>
-      <div className="desk">
-        <section className="card mapCard">
-          <header className="between">
-            <h3>
-              <MapPinned />
-              校园地图
-            </h3>
-            <div className="key">
-              <span>取件点</span>
-              <span>送达点</span>
-              <span>
-                <Bike />
-                工作人员
-              </span>
-            </div>
-          </header>
-          <div className="mapArea">
-            <CampusMap {...ui} order={o} />
-            {o && (
-              <div className="trip">
-                <Waypoints />
-                <b>#{o.id}</b>
-                {(w?.stops.length ? w.stops : [o.from, o.to]).map((id, i) => (
-                  <span key={id}>
-                    {i > 0 && <ArrowRight />}
-                    {m.names[id]}
-                  </span>
-                ))}
-                <button className="icon" title="取消聚焦" onClick={() => select(0)}>
-                  <X />
-                </button>
-              </div>
-            )}
-          </div>
-          <div className="between playback">
-            <div className="row">
-              <button
-                className="primary play"
-                aria-label={s.running ? "暂停" : "播放"}
-                onClick={() => act("play", { running: !s.running })}
-              >
-                {s.running ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}
-              </button>
-              <b>{clock(s.now)}</b>
-              <span className={"badge " + (s.running ? "s4" : "s5")}>
-                {s.running ? "运行中" : "已暂停"}
-              </span>
-            </div>
-            <div className="row">
-              <small>仿真速度</small>
-              <div className="tabs">
-                {[1, 10, 30].map((v) => (
-                  <button
-                    key={v}
-                    className={s.speed === v ? "active" : ""}
-                    onClick={() => act("speed", { speed: v })}
-                  >
-                    {v}×
+    <Row gutter={[16, 16]}>
+      {stats.map(({ title, color, icon }, i) => (
+        <Col key={title} xs={12} lg={6}>
+          <CardWithPlot
+            title={title}
+            icon={<span style={{ color }}>{icon}</span>}
+            bodyStyles={{ padding: "0 16px 12px" }}
+          >
+            <Statistic
+              value={i === 3 ? s.totals[i] / 100 : s.totals[i]}
+              prefix={i === 3 ? "¥" : undefined}
+              precision={i === 3 ? 2 : 0}
+              valueStyle={{ fontWeight: 600, fontSize: 27 }}
+            />
+          </CardWithPlot>
+        </Col>
+      ))}
+      <Col xl={15} lg={15} xs={24}>
+        <CardWithContent
+          title="校园配送地图"
+          icon={<EnvironmentOutlined style={{ color: token.colorPrimary }} />}
+          extra={
+            <Space size={12} className="legend">
+              <Badge color="#0b936e" text="取件点" />
+              <Badge color="#2859d2" text="送达点" />
+            </Space>
+          }
+          bodyStyles={{ padding: 0, overflow: "hidden" }}
+        >
+          <div className="deskMap">
+            <div className="mapArea">
+              <CampusMap {...ui} order={o} />
+              {o && (
+                <div className="trip">
+                  <Waypoints />
+                  <b>#{o.id}</b>
+                  {(w?.stops.length ? w.stops : [o.from, o.to]).map((id, i) => (
+                    <span key={id}>
+                      {i > 0 && <ArrowRight />}
+                      {m.names[id]}
+                    </span>
+                  ))}
+                  <button className="icon" title="取消聚焦" onClick={() => select(0)}>
+                    <X />
                   </button>
-                ))}
-              </div>
+                </div>
+              )}
             </div>
+
+            <Flex align="center" justify="space-between" gap={6} className="playback">
+              <Space>
+                <Button
+                  shape="circle"
+                  type="primary"
+                  aria-label={s.running ? "暂停" : "播放"}
+                  icon={s.running ? <PauseOutlined /> : <CaretRightOutlined />}
+                  onClick={() => act("play", { running: !s.running })}
+                />
+                <b>{clock(s.now)}</b>
+                <Badge
+                  className="run"
+                  status={s.running ? "processing" : "default"}
+                  text={s.running ? "运行中" : "已暂停"}
+                />
+              </Space>
+              <Segmented
+                options={[1, 10, 30].map((v) => ({ value: v, label: v + "×" }))}
+                value={s.speed}
+                onChange={(speed) => act("speed", { speed })}
+              />
+            </Flex>
           </div>
-        </section>
-        <section className="card side">
-          <header>
-            <button className={!showStaff ? "on" : ""} onClick={() => toggle(false)}>
-              订单动态 <b>{orders.length}</b>
-            </button>
-            <button className={showStaff ? "on" : ""} onClick={() => toggle(true)}>
-              在线人员 <b>{users.length}</b>
-            </button>
-          </header>
+        </CardWithContent>
+      </Col>
+      <Col xl={9} lg={9} xs={24}>
+        <CardWithContent
+          title={showStaff ? "在线人员" : "订单动态"}
+          icon={<HistoryOutlined style={{ color: token.colorPrimary }} />}
+          extra={
+            <Segmented
+              size="small"
+              options={["订单 " + orders.length, "在线 " + users.length]}
+              value={showStaff ? "在线 " + users.length : "订单 " + orders.length}
+              onChange={(v) => toggle(v.startsWith("在线"))}
+            />
+          }
+          bodyStyles={{ padding: 0 }}
+        >
           <div className="feed">
             {showStaff ? (
-              users.length ? (
-                users.map((w) => (
-                  <article key={w.id}>
-                    <div className="between">
-                      <strong>{w.name}</strong>
-                      <span className="badge s3">
-                        {w.status}
-                        {w.leaving ? " · 待下班" : ""}
-                      </span>
-                    </div>
-                    <p>
-                      已取 {w.carried} · 预留 {w.reserved} · 上限 {w.capacity}
-                    </p>
-                    <small>{countdown(s, w) || m.names[w.node] || "路段 " + w.node}</small>
-                  </article>
-                ))
-              ) : (
-                <p className="empty">暂无在线人员</p>
-              )
+              <List
+                dataSource={users}
+                locale={{ emptyText: "暂无在线人员" }}
+                renderItem={(u) => (
+                  <List.Item style={{ padding: 16 }}>
+                    <List.Item.Meta
+                      avatar={
+                        <Avatar style={{ background: "#fff1e6", color: "#e85e13" }}>
+                          {u.name.slice(-1)}
+                        </Avatar>
+                      }
+                      title={
+                        <Space>
+                          {u.name}
+                          <CourierStatus value={u.status} />
+                          {u.leaving ? "待下班" : ""}
+                        </Space>
+                      }
+                      description={[
+                        "已取 " + u.carried,
+                        "预留 " + u.reserved,
+                        "上限 " + u.capacity,
+                        countdown(s, u) || m.names[u.node] || "路段 " + u.node,
+                      ].join(" · ")}
+                    />
+                  </List.Item>
+                )}
+              />
             ) : orders.length ? (
-              orders.slice().reverse().map(row)
-            ) : (
-              <div className="empty">
-                <div className="illustration">
-                  <Layers size={36} />
+              <>
+                <div className="scroll">
+                  <List itemLayout="horizontal" dataSource={orders.slice().reverse()} renderItem={row} />
                 </div>
-                <h3>暂无订单</h3>
-                <p>新建订单，或试试双单配送演示</p>
-                <button className="soft" onClick={load}>
-                  <Waypoints />
-                  载入两笔订单
-                </button>
-              </div>
+                <div className="hint">
+                  {o?.trace.length
+                    ? countdown(s, w) || "绿色实线为轨迹，蓝色虚线为预计路线"
+                    : "点击订单聚焦地图，查看详情可回顾配送过程"}
+                </div>
+              </>
+            ) : (
+              <>
+                <Flex vertical align="center" justify="center" gap={12} style={{ flex: 1, padding: 20 }}>
+                  <CourierIcon width={90} height={90} />
+                  <Typography.Text strong style={{ fontSize: 16 }}>
+                    暂无订单
+                  </Typography.Text>
+                  <Typography.Text type="secondary">金桂苑 → 42、43 号楼</Typography.Text>
+                  <Button type="primary" ghost icon={<ThunderboltOutlined />} onClick={load}>
+                    载入两笔订单
+                  </Button>
+                </Flex>
+                <div className="hint">
+                  {users.length
+                    ? users[0].name + " · " + users[0].status + " · 上限 " + users[0].capacity + " 单"
+                    : "暂无在线人员"}
+                  <br />
+                  载入后点击播放，观察取餐和配送过程。
+                </div>
+              </>
             )}
           </div>
-          {!showStaff && !orders.length && (
-            <div className="demo">
-              <b>
-                <Bike /> {users.length ? users[0].name + " · " + users[0].status : "暂无在线人员"}
-              </b>
-              <p>
-                金桂苑 <ArrowRight /> 42、43 号楼
-              </p>
-              <small>同一取件点，两个目的地。载入后点击播放，观察派单与配送过程。</small>
-            </div>
-          )}
-          {!showStaff && orders.length > 0 && (
-            <div className="hint">
-              <Clock3 />{" "}
-              {o?.trace.length
-                ? countdown(s, w) || "绿色实线为轨迹，蓝色虚线为预计路线"
-                : "点击订单聚焦路线，详情可查看评分"}
-            </div>
-          )}
-        </section>
-      </div>
-    </>
+        </CardWithContent>
+      </Col>
+    </Row>
   );
 }

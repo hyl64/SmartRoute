@@ -1,6 +1,6 @@
 # 智途 SmartRoute
 
-上海师范大学奉贤校区配送仿真后台。管理员录入取件点和送达点后，C 服务负责派单、沿校园路网移动、取送和统计。React + TypeScript 工作台用于观察调度、管理订单和对比算法。
+上海师范大学奉贤校区配送仿真后台。管理员录入取件点和送达点后，C 服务负责派单、沿校园路网移动、取送和统计。React + TypeScript 工作台用于观察调度、管理订单和对比算法。此分支移植了 Refine FineFoods 的部分界面，采用 Ant Design 5。[查看组件来源、许可和改动范围](docs/finefoods.md)。
 
 ![金桂苑双单配送实测，绿色实线为实际轨迹，蓝色虚线为预计路线](docs/dispatch.png)
 
@@ -35,6 +35,13 @@ Linux 用户在项目根目录执行相同的 npm 命令，最后执行 `sh serv
 
 ```sh
 PORT=8766 DB_PATH=/tmp/smartroute-demo.sqlite3 sh server/run.sh
+```
+
+当前分支也可以和旧版同时运行。在 Windows 项目根目录执行以下命令，使用独立前端目录和数据库，访问 [FineFoods 版工作台](http://127.0.0.1:8766/)。
+
+```powershell
+npm --prefix web run build -- --outDir ../server/.build/finefoods-dist
+wsl.exe --exec env PORT=8766 WEB_ROOT=server/.build/finefoods-dist DB_PATH=server/data/finefoods.sqlite3 sh server/run.sh
 ```
 
 默认使用 `server/data/dispatch.sqlite3`。每次操作和仿真推进都由 C 服务串行写入快照，再对页面发布。浏览器刷新不影响仿真，服务重启后暂停恢复。不要让多个服务同时使用同一数据库。

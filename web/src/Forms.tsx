@@ -1,13 +1,15 @@
+import { Modal as AntModal, Row, Col, Flex } from "antd";
+import { CardWithContent } from "./finefoods/Card";
+import { OrderStatus } from "./finefoods/OrderStatus";
+import { OrderDeliveryDetails } from "./finefoods/OrderDeliveryDetails";
 import { useState, useEffect, type ReactNode } from "react";
-import { ArrowRight, X, Check, ChevronRight } from "lucide-react";
+import { ArrowRight, Check, ChevronRight } from "lucide-react";
 import {
   api,
-  clock,
   components,
   metrics,
   weights,
   countdown,
-  statuses,
   type Model,
   type Staff,
   type Order,
@@ -21,7 +23,7 @@ export type Pane = {
 export type UI = Model & { open: (p: Pane | null) => void };
 
 export function Status({ o }: { o: Order }) {
-  return <span className={"badge s" + o.status}>{statuses[o.status]}</span>;
+  return <OrderStatus status={o.status} />;
 }
 export function Place({
   names,
@@ -277,37 +279,39 @@ function Detail({ ui, o }: { ui: UI; o: Order }) {
             .filter(Boolean)
             .join(" · ")}
       </p>
-      <div className="mini">
-        <CampusMap {...ui} order={o} embedded />
-      </div>
-      <div className="timeline">
-        {[o.created, o.assigned, o.picked, o.sent, o.finished].map(
-          (v, i) =>
-            v >= 0 && (
-              <div key={i}>
-                <small>{["创建", "派单", "取餐", "出发", o.status === 5 ? "取消" : "送达"][i]}</small>
-                <b>{clock(v)}</b>
+      <Row gutter={[16, 16]}>
+        <Col lg={15} xs={24}>
+          <Flex vertical gap={12}>
+            <CardWithContent title="配送地图" bodyStyles={{ padding: 0 }}>
+              <div className="mini">
+                <CampusMap {...ui} order={o} embedded />
               </div>
-            ),
-        )}
-      </div>
-      {o.status > 0 && o.status < 4 && w?.stops.length > 0 && (
-        <div className="steps">
-          {w.stops.map((k) => (
-            <span key={k}>
-              <ChevronRight />
-              {m.names[k]}
-            </span>
-          ))}
-        </div>
-      )}
-      <OrderActions ui={ui} o={o} />
-      {o.ratings.length > 0 && (
-        <>
-          <h4>派单时评分 · {o.manual ? "由管理员指定" : "系统选择综合得分最高者"}</h4>
-          <Ranking list={o.ratings} people={s.workers} chosen={o.worker} />
-        </>
-      )}
+            </CardWithContent>
+            {o.status > 0 && o.status < 4 && w?.stops.length > 0 && (
+              <div className="steps">
+                {w.stops.map((k) => (
+                  <span key={k}>
+                    <ChevronRight />
+                    {m.names[k]}
+                  </span>
+                ))}
+              </div>
+            )}
+            <OrderActions ui={ui} o={o} />
+            {o.ratings.length > 0 && (
+              <>
+                <h4>派单时评分 · {o.manual ? "由管理员指定" : "系统选择综合得分最高者"}</h4>
+                <Ranking list={o.ratings} people={s.workers} chosen={o.worker} />
+              </>
+            )}
+          </Flex>
+        </Col>
+        <Col lg={9} xs={24}>
+          <CardWithContent title="配送详情" bodyStyles={{ padding: 0 }}>
+            <OrderDeliveryDetails ui={ui} order={o} />
+          </CardWithContent>
+        </Col>
+      </Row>
     </>
   );
 }
@@ -413,37 +417,21 @@ export function Modal({ ui, pane }: { ui: UI; pane: Pane }) {
     staff: w ? "编辑 · " + w.name : "添加工作人员",
     generate: "批量生成",
   }[kind];
-  useEffect(() => {
-    const escape = (e: KeyboardEvent) => {
-      if (e.key === "Escape") ui.open(null);
-    };
-    window.addEventListener("keydown", escape);
-    return () => window.removeEventListener("keydown", escape);
-  }, []);
   let body: ReactNode;
   if (kind === "settings" || kind === "generate") body = <Options ui={ui} settings={kind === "settings"} />;
   else if (kind === "staff") body = <StaffForm ui={ui} w={w} />;
   else if (kind === "detail") body = o && <Detail ui={ui} o={o} />;
   else body = <NewOrder ui={ui} o={o} kind={kind} />;
   return (
-    <div
-      className="mask"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) ui.open(null);
-      }}
+    <AntModal
+      title={title + (o && kind !== "staff" ? " #" + id : "")}
+      open
+      width={kind === "detail" ? 1060 : 545}
+      footer={null}
+      onCancel={() => ui.open(null)}
+      closable={{ "aria-label": "关闭" }}
     >
-      <section className="modal card" role="dialog" aria-label={title} aria-modal="true">
-        <header className="between">
-          <h2>
-            {title}
-            {o && kind !== "staff" ? " #" + id : ""}
-          </h2>
-          <button className="icon" onClick={() => ui.open(null)} aria-label="关闭">
-            <X />
-          </button>
-        </header>
-        {body}
-      </section>
-    </div>
+      <div className="modal">{body}</div>
+    </AntModal>
   );
 }

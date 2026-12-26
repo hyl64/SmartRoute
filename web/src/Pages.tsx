@@ -1,10 +1,39 @@
-import { useEffect, useState } from "react";
-import { ArrowRight, Search as Finder, Settings2, Bike, FlaskConical, RotateCcw } from "lucide-react";
-import { api, clock, components, countdown, metrics, statuses, weights, type Search } from "./api";
+// FineFoods orders/list and couriers/list · local snapshots replace the REST data provider.
+import { useState, useEffect } from "react";
+import { ArrowRight, FlaskConical, RotateCcw } from "lucide-react";
+import {
+  api,
+  clock,
+  countdown,
+  components,
+  metrics,
+  statuses,
+  weights,
+  type Order,
+  type Staff,
+  type Search,
+} from "./api";
 import { Place, Route, Status, type UI } from "./Forms";
 import CampusMap from "./Map";
-export function Orders(ui: UI) {
-  const { s, m, open, act } = ui;
+import { PaginationTotal } from "./finefoods/PaginationTotal";
+import { CourierStatus } from "./finefoods/CourierStatus";
+import {
+  Avatar,
+  Button,
+  Card,
+  Flex,
+  Input,
+  Space,
+  Table,
+  Typography,
+  Tag,
+  Segmented,
+  Progress,
+  Select,
+} from "antd";
+import { SearchOutlined, EditOutlined } from "@ant-design/icons";
+
+export function Orders({ s, m, act, open }: UI) {
   const [archived, A] = useState(false),
     [status, S] = useState(-1),
     [query, Q] = useState(""),
@@ -17,180 +46,223 @@ export function Orders(ui: UI) {
         String(o.id).includes(query.replace("#", "").trim()),
     )
     .reverse();
-  const pending = rows.filter((o) => o.status === 0).map((o) => o.id);
-  const checked = pending.filter((id) => ids.includes(id));
+  const checked = rows.filter((o) => o.status === 0 && ids.includes(o.id)).map((o) => o.id);
+  const detail = (id: number) => open({ kind: "detail", id });
   return (
-    <section className="card list">
-      <header className="between">
-        <div className="tabs">
-          {["日常订单", "已归档"].map((label, i) => (
-            <button
-              key={i}
-              className={archived === !!i ? "active" : ""}
-              onClick={() => {
-                A(!!i);
-                S(-1);
-                I([]);
-              }}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        <div className="actions">
-          <div className="input">
-            <Finder />
-            <input placeholder="搜索订单 ID" value={query} onChange={(e) => Q(e.target.value)} />
-          </div>
-          <select value={status} onChange={(e) => S(+e.target.value)}>
-            <option value={-1}>全部状态</option>
-            {statuses.map(
-              (n, i) =>
-                (!archived || i >= 4) && (
-                  <option key={i} value={i}>
-                    {n}
-                  </option>
-                ),
-            )}
-          </select>
+    <Card>
+      <Flex justify="space-between" wrap gap={12} style={{ marginBottom: 20 }}>
+        <Segmented
+          options={["日常订单", "已归档"]}
+          value={archived ? "已归档" : "日常订单"}
+          onChange={(v) => {
+            A(v === "已归档");
+            S(-1);
+            I([]);
+          }}
+        />
+        <Space wrap>
+          <Input
+            placeholder="搜索订单 ID"
+            style={{ width: 170 }}
+            allowClear
+            prefix={<SearchOutlined />}
+            value={query}
+            onChange={(e) => Q(e.target.value)}
+          />
+          <Select
+            style={{ width: 132 }}
+            value={status}
+            onChange={S}
+            options={[
+              { value: -1, label: "全部状态" },
+              ...statuses
+                .map((label, value) => ({ value, label }))
+                .filter((o) => !archived || o.value >= 4),
+            ]}
+          />
           {!archived && (
-            <button
+            <Button
               disabled={!checked.length}
               onClick={async () => {
                 if (await act("batch", { ids: checked })) I([]);
               }}
             >
               智能派单 ({checked.length})
-            </button>
+            </Button>
           )}
-        </div>
-      </header>
-      <div className="table">
-        <table>
-          <thead>
-            <tr>
-              <th>
-                {!archived && (
-                  <input
-                    aria-label="全选待派订单"
-                    type="checkbox"
-                    disabled={!pending.length}
-                    checked={!!pending.length && pending.length === checked.length}
-                    onChange={(e) => I(e.target.checked ? pending : [])}
-                  />
-                )}
-              </th>
-              {["订单 ID", "取送地点", "状态", "工作人员", "创建时间", "已计费用", "操作"].map((n) => (
-                <th key={n}>{n}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((o) => (
-              <tr key={o.id}>
-                <td>
-                  {!o.status && (
-                    <input
-                      type="checkbox"
-                      aria-label={"选择 " + o.id}
-                      checked={ids.includes(o.id)}
-                      onChange={(e) =>
-                        I(e.target.checked ? [...ids, o.id] : ids.filter((id) => id !== o.id))
-                      }
-                    />
-                  )}
-                </td>
-                <td>
-                  <b>#{o.id}</b>
-                </td>
-                <td>
-                  <Route o={o} m={m} />
-                </td>
-                <td>
-                  <Status o={o} />
-                </td>
-                <td>{s.workers[o.worker - 1]?.name || "—"}</td>
-                <td>{clock(o.created)}</td>
-                <td>{o.status === 4 ? "¥" + (o.fee / 100).toFixed(2) : "—"}</td>
-                <td>
-                  <div className="actions">
-                    <button className="link" onClick={() => open({ kind: "detail", id: o.id })}>
-                      查看详情
-                    </button>
-                    {o.status >= 4 && !archived && (
-                      <button className="link" onClick={() => act("archive", { id: o.id })}>
-                        归档
-                      </button>
-                    )}
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {!rows.length && <p className="empty">暂无符合条件的订单</p>}
-      <div className="count">共 {rows.length} 单</div>
-    </section>
-  );
-}
-export function Team(ui: UI) {
-  const { s, m, open, act } = ui;
-  return (
-    <div className="people">
-      {s.workers.map((w) => (
-        <section className="card staff" key={w.id}>
-          <div className="between">
-            <div className="row">
-              <i className={"tile " + (!w.online ? "offline" : "")}>
-                <Bike />
-              </i>
-              <div>
-                <h3>{w.name}</h3>
-                <small>工作人员 #{String(w.id).padStart(2, "0")}</small>
-              </div>
-            </div>
-            <span className={"badge s" + (!w.online ? 5 : w.leaving ? 0 : w.status === "空闲" ? 4 : 3)}>
-              {w.status}
-              {w.leaving ? " · 待下班" : ""}
-            </span>
-          </div>
-          <p>
-            {(w.next < 0 && m.names[w.node]) || "路段 " + w.node + (w.next >= 0 ? " → " + w.next : "")}{" "}
-            {w.stops.length > 0 && <> · 下一站 {m.names[w.stops[0]]}</>}
-          </p>
-          <div className="between">
-            {["已取", "预留", "上限", "速度 km/h"].map((label, i) => (
-              <div key={i}>
-                <small>{label}</small>
-                <h2>{[w.carried, w.reserved, w.capacity, w.speed][i]}</h2>
-              </div>
-            ))}
-          </div>
-          <div className="bar">
-            <div style={{ width: ((w.reserved + w.carried) * 100) / w.capacity + "%" }} />
-          </div>
-          <div className="between">
-            <small>{countdown(s, w) || "剩余 " + (w.capacity - w.reserved - w.carried) + " 个名额"}</small>
-            <div className="actions">
-              <button
-                title="编辑参数"
-                disabled={!!(w.carried + w.reserved)}
-                onClick={() => open({ kind: "staff", id: w.id })}
-              >
-                <Settings2 />
-              </button>
-              <button disabled={w.leaving} onClick={() => act("shift", { worker: w.id })}>
-                {w.online ? (w.carried + w.reserved ? "申请下班" : "下班") : "上班"}
-              </button>
-            </div>
-          </div>
-        </section>
-      ))}
-    </div>
+        </Space>
+      </Flex>
+      <Table<Order>
+        dataSource={rows}
+        rowKey="id"
+        scroll={{ x: 870 }}
+        style={{ cursor: "pointer" }}
+        onRow={(record) => ({
+          onClick: (e) => {
+            if (!(e.target as HTMLElement).closest("button,.ant-table-selection-column")) detail(record.id);
+          },
+        })}
+        rowSelection={
+          archived
+            ? undefined
+            : {
+                selectedRowKeys: checked,
+                onChange: (keys) => I(keys.map(Number)),
+                getCheckboxProps: (o) => ({ disabled: o.status !== 0 }),
+              }
+        }
+        pagination={{
+          showSizeChanger: true,
+          showTotal: (total) => <PaginationTotal total={total} entityName="笔订单" />,
+        }}
+      >
+        <Table.Column<Order>
+          key="orderNumber"
+          dataIndex="id"
+          title="订单 ID"
+          sorter={(a, b) => a.id - b.id}
+          render={(value) => <Typography.Text style={{ whiteSpace: "nowrap" }}>#{value}</Typography.Text>}
+        />
+        <Table.Column<Order> title="取送地点" render={(_, o) => <Route m={m} o={o} />} />
+        <Table.Column<Order> title="状态" dataIndex="status" render={(_, o) => <Status o={o} />} />
+        <Table.Column<Order>
+          title="工作人员"
+          dataIndex="worker"
+          render={(id) => s.workers[id - 1]?.name || "—"}
+        />
+        <Table.Column<Order>
+          title="创建时间"
+          dataIndex="created"
+          sorter={(a, b) => a.created - b.created}
+          render={clock}
+        />
+        <Table.Column<Order>
+          title="已计费用"
+          render={(_, o) => (o.status === 4 ? "¥" + (o.fee / 100).toFixed(2) : "—")}
+        />
+        <Table.Column<Order>
+          title="操作"
+          render={(_, o) => (
+            <Space>
+              <Button size="small" type="link" onClick={() => detail(o.id)}>
+                查看详情
+              </Button>
+              {o.status >= 4 && !archived && (
+                <Button type="link" size="small" onClick={() => act("archive", { id: o.id })}>
+                  归档
+                </Button>
+              )}
+            </Space>
+          )}
+        />
+      </Table>
+    </Card>
   );
 }
 
+export function Team({ s, m, act, open }: UI) {
+  const [query, Q] = useState("");
+  return (
+    <Card
+      title={"工作人员 · " + s.workers.filter((w) => w.online).length + " 人在线"}
+      extra={
+        <Input
+          style={{ width: 150 }}
+          placeholder="搜索姓名"
+          value={query}
+          onChange={(e) => Q(e.target.value)}
+          prefix={<SearchOutlined />}
+          allowClear
+        />
+      }
+    >
+      <Table<Staff>
+        dataSource={s.workers.filter((w) => w.name.includes(query.trim()))}
+        rowKey="id"
+        scroll={{ x: 920 }}
+        pagination={{ showTotal: (total) => <PaginationTotal total={total} entityName="名工作人员" /> }}
+      >
+        <Table.Column<Staff>
+          key="name"
+          title="姓名"
+          dataIndex="name"
+          render={(name, w) => (
+            <Space>
+              <Avatar
+                style={{
+                  background: w.online ? "#fff1e6" : "#f2f2f2",
+                  color: w.online ? "#db5c0f" : "#666",
+                }}
+              >
+                {name.slice(-1)}
+              </Avatar>
+              {name}
+            </Space>
+          )}
+        />
+        <Table.Column<Staff>
+          key="status"
+          title="状态"
+          filters={["空闲", "取餐中", "配送中", "离线"].map((text) => ({ text, value: text }))}
+          onFilter={(value, w) => w.status === value}
+          render={(_, w) => (
+            <Space>
+              <CourierStatus value={w.status} />
+              {w.leaving && <Tag color="orange">待下班</Tag>}
+            </Space>
+          )}
+        />
+        <Table.Column<Staff>
+          title="位置 / 下一站"
+          render={(_, w) => (
+            <div>
+              {(w.next < 0 && m.names[w.node]) || "路段 " + w.node}
+              {w.stops.length > 0 && " → " + m.names[w.stops[0]]}
+              <br />
+              <Typography.Text type="secondary">{countdown(s, w)}</Typography.Text>
+            </div>
+          )}
+        />
+        <Table.Column<Staff>
+          title="速度"
+          dataIndex="speed"
+          sorter={(a, b) => a.speed - b.speed}
+          render={(v) => v + " km/h"}
+        />
+        <Table.Column<Staff>
+          title="携带情况"
+          width={224}
+          render={(_, w) => (
+            <div>
+              已取 {w.carried} · 预留 {w.reserved} · 上限 {w.capacity}
+              <Progress
+                percent={(100 * (w.carried + w.reserved)) / w.capacity}
+                showInfo={false}
+                size="small"
+              />
+            </div>
+          )}
+        />
+        <Table.Column<Staff>
+          title="操作"
+          render={(_, w) => (
+            <Space>
+              <Button
+                aria-label="编辑参数"
+                disabled={!!(w.carried + w.reserved)}
+                icon={<EditOutlined />}
+                onClick={() => open({ kind: "staff", id: w.id })}
+              />
+              <Button disabled={w.leaving} onClick={() => act("shift", { worker: w.id })}>
+                {w.online ? (w.carried + w.reserved ? "申请下班" : "下班") : "上班"}
+              </Button>
+            </Space>
+          )}
+        />
+      </Table>
+    </Card>
+  );
+}
 const sample = [
   { name: "小张", distance: 60, extra: 530, load: 0.8, slack: 0.8 },
   { name: "小林", distance: 320, extra: 70, load: 0.4, slack: 0.75 },

@@ -1,24 +1,46 @@
 import { createRoot } from "react-dom/client";
-import { useState, useEffect, useRef } from "react";
+import { lazy, Suspense, useState, useEffect, useRef } from "react";
+import "@ant-design/v5-patch-for-react-19";
 import {
-  LayoutDashboard,
-  ClipboardList,
-  Users,
-  FlaskConical,
-  Settings2,
-  Plus,
-  MapPin,
-  UserPlus,
-  UsersRound,
-  RefreshCw,
-} from "lucide-react";
+  Avatar,
+  AutoComplete,
+  Badge,
+  Button,
+  ConfigProvider,
+  Drawer,
+  Flex,
+  Grid,
+  Input,
+  Layout,
+  Menu,
+  Space,
+  Typography,
+} from "antd";
+import zhCN from "antd/locale/zh_CN";
+import {
+  AppstoreOutlined,
+  UnorderedListOutlined,
+  TeamOutlined,
+  ExperimentOutlined,
+  MenuFoldOutlined,
+  MenuUnfoldOutlined,
+  SearchOutlined,
+  PlusOutlined,
+  SettingOutlined,
+  UserAddOutlined,
+  EnvironmentOutlined,
+} from "@ant-design/icons";
+import { RefreshCw } from "lucide-react";
 import { api, type State, type Campus, type Action } from "./api";
 import Dashboard from "./Dashboard";
-import { Team, Orders, Lab } from "./Pages";
+
 import { Modal, type Pane } from "./Forms";
 import mark from "../mark.svg";
 import "./style.css";
 
+const Orders = lazy(() => import("./Pages").then((p) => ({ default: p.Orders })));
+const Team = lazy(() => import("./Pages").then((p) => ({ default: p.Team })));
+const Lab = lazy(() => import("./Pages").then((p) => ({ default: p.Lab })));
 const names = ["调度工作台", "订单管理", "工作人员", "算法实验"];
 function App() {
   const [page, go] = useState(0),
@@ -27,6 +49,10 @@ function App() {
   const [pane, open] = useState<Pane | null>(null),
     [notice, warn] = useState(""),
     [down, offline] = useState(false);
+  const [compact, collapse] = useState(false),
+    [drawer, show] = useState(false),
+    [query, search] = useState("");
+  const mobile = !Grid.useBreakpoint().lg;
   const busy = useRef(false),
     seq = useRef(0);
   useEffect(() => {
@@ -91,70 +117,131 @@ function App() {
     );
   const ui = { s, m, act, open };
   const Page = [Dashboard, Orders, Team, Lab][page];
-  return (
+
+  const icons = [<AppstoreOutlined />, <UnorderedListOutlined />, <TeamOutlined />, <ExperimentOutlined />];
+  const menu = (
     <>
-      <div className="top">
-        <nav>
-          <div className="brand">
-            <img src={mark} />
-            智途 <span>SmartRoute</span>
-          </div>
-          <div className="navs">
-            {[LayoutDashboard, ClipboardList, Users, FlaskConical].map((Icon, i) => (
-              <button key={i} className={i === page ? "on" : ""} onClick={() => go(i)}>
-                <Icon />
-                {names[i]}
-              </button>
-            ))}
-          </div>
-          <div className="account">
-            <span className={down ? "error" : ""}>{down ? "服务离线" : "服务在线"}</span>
-            <i>管</i>管理员
-          </div>
-        </nav>
+      <div className="brand">
+        <img width={31} src={mark} />
+        {(mobile || !compact) && <b>智途 SmartRoute</b>}
       </div>
-      <main>
-        <div className="heading between">
-          <div>
-            <h1>{page ? names[page] : "实时调度"}</h1>
-            <p>
-              <MapPin />
-              上海师范大学 · 奉贤校区
-            </p>
-          </div>
-          <div className="actions">
-            {page === 0 && (
-              <button title="仿真设置" onClick={() => open({ kind: "settings" })}>
-                <Settings2 />
-                仿真设置
-              </button>
-            )}
-            {page <= 1 && (
-              <button className="primary" onClick={() => open({ kind: "create" })}>
-                <Plus />
-                新建订单
-              </button>
-            )}
-            {page === 2 && (
-              <>
-                <button disabled={s.workers.length >= 30} onClick={() => open({ kind: "generate" })}>
-                  <UsersRound />
-                  批量生成
-                </button>
-                <button
-                  disabled={s.workers.length >= 30}
-                  className="primary"
-                  onClick={() => open({ kind: "staff" })}
-                >
-                  <UserPlus />
-                  添加人员
-                </button>
-              </>
-            )}
-          </div>
-        </div>
-        <Page {...ui} />
-      </main>
+      <Menu
+        mode="inline"
+        inlineCollapsed={!mobile && compact}
+        selectedKeys={[String(page)]}
+        items={names.map((label, k) => ({ label, key: String(k), icon: icons[k] }))}
+        onClick={({ key }) => {
+          go(+key);
+          show(false);
+        }}
+      />
+    </>
+  );
+  const options = s.orders
+    .filter((o) => String(o.id).includes(query.trim().replace("#", "")))
+    .slice(-8)
+    .reverse()
+    .map((o) => ({
+      value: String(o.id),
+      label: "#" + o.id + " · " + m.names[o.from] + " → " + m.names[o.to] + (o.archived ? "（归档）" : ""),
+    }));
+  return (
+    <Layout style={{ minHeight: "100vh" }}>
+      {mobile ? (
+        <Drawer
+          placement="left"
+          open={drawer}
+          onClose={() => show(false)}
+          width={238}
+          closable={false}
+          styles={{ body: { padding: 0 } }}
+        >
+          {menu}
+        </Drawer>
+      ) : (
+        <Layout.Sider theme="light" width={207} collapsedWidth={66} collapsed={compact}>
+          {menu}
+        </Layout.Sider>
+      )}
+      <Layout>
+        <Layout.Header className="siteHead">
+          <Space size={16}>
+            <Button
+              aria-label="切换导航"
+              type="text"
+              icon={mobile || compact ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+              onClick={() => (mobile ? show(true) : collapse(!compact))}
+            />
+            <AutoComplete
+              style={{ width: mobile ? 155 : 290 }}
+              options={options}
+              value={query}
+              onChange={search}
+              onSelect={(id) => {
+                search("");
+                open({ kind: "detail", id: +id });
+              }}
+            >
+              <Input allowClear prefix={<SearchOutlined />} placeholder="按订单 ID 搜索" />
+            </AutoComplete>
+          </Space>
+          <Space size={16}>
+            {!mobile && <Badge status={down ? "error" : "success"} text={down ? "服务离线" : "服务在线"} />}
+            <Space>
+              <Avatar style={{ background: "#fff1e6", color: "#e85e13" }}>管</Avatar>
+              {!mobile && "管理员"}
+            </Space>
+          </Space>
+        </Layout.Header>
+        <Layout.Content className="content">
+          <Flex justify="space-between" align="center" wrap gap={12} className="heading">
+            <Space size={14}>
+              <Typography.Title level={4} style={{ margin: 0 }}>
+                {names[page]}
+              </Typography.Title>
+              {!mobile && (
+                <Typography.Text type="secondary">
+                  <EnvironmentOutlined /> 上海师范大学 · 奉贤校区
+                </Typography.Text>
+              )}
+            </Space>
+            <Space>
+              {page === 0 && (
+                <Button icon={<SettingOutlined />} onClick={() => open({ kind: "settings" })}>
+                  仿真设置
+                </Button>
+              )}
+              {page <= 1 && (
+                <Button icon={<PlusOutlined />} type="primary" onClick={() => open({ kind: "create" })}>
+                  新建订单
+                </Button>
+              )}
+              {page === 2 && (
+                <>
+                  <Button
+                    disabled={s.workers.length >= 30}
+                    icon={<TeamOutlined />}
+                    onClick={() => open({ kind: "generate" })}
+                  >
+                    批量生成
+                  </Button>
+                  <Button
+                    type="primary"
+                    icon={<UserAddOutlined />}
+                    disabled={s.workers.length >= 30}
+                    onClick={() => open({ kind: "staff" })}
+                  >
+                    添加人员
+                  </Button>
+                </>
+              )}
+            </Space>
+          </Flex>
+          <Suspense fallback={<div role="status">加载中…</div>}>
+            <Page {...ui} />
+          </Suspense>
+        </Layout.Content>
+      </Layout>
       {pane && <Modal key={pane.kind} ui={ui} pane={pane} />}
       {notice && (
         <div role="status" className="toast">
@@ -167,7 +254,22 @@ function App() {
           服务连接中断，正在重试
         </div>
       )}
-    </>
+    </Layout>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+createRoot(document.getElementById("root")!).render(
+  <ConfigProvider
+    locale={zhCN}
+    theme={{
+      token: {
+        colorPrimary: "#f26a21",
+        borderRadius: 8,
+        colorBgLayout: "#f5f5f5",
+        fontFamily: 'Inter, "Microsoft YaHei UI", sans-serif',
+      },
+      components: { Menu: { itemHeight: 43 }, Layout: { headerBg: "#fff" } },
+    }}
+  >
+    <App />
+  </ConfigProvider>,
+);

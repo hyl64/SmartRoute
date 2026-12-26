@@ -260,12 +260,12 @@ export default function CampusMap({ s, m, act, order, search, onPlace, selected,
                   fill="#235bf0"
                   className="mapTag"
                 />
-                <Bike
-                  style={{ width: scale < 0.17 ? 13 : 17, height: scale < 0.17 ? 13 : 17 }}
-                  x={scale < 0.17 ? -6.5 : -8.5}
-                  y={scale < 0.17 ? -6.5 : -8.5}
-                  color="white"
-                />
+                <g transform={scale < 0.17 ? "translate(-6.5 -6.5)" : "translate(-8.5 -8.5)"}>
+                  <Bike
+                    style={{ width: scale < 0.17 ? 13 : 17, height: scale < 0.17 ? 13 : 17 }}
+                    color="white"
+                  />
+                </g>
                 <title>{w.name}</title>
               </g>
             );
